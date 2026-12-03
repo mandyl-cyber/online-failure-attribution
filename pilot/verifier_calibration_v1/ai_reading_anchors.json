@@ -1,0 +1,30 @@
+{
+  "status": "AI-authored observation checks, not alert labels or human gold",
+  "usage": "For post-return semantic review only; never inserted into model requests. Absence of an anchor in a short answer is not automatically an error. Check contradictions and unsupported causal claims.",
+  "cases": {
+    "T01:24": "The search found 430:class AutoConfig:. It is false to say the definition was absent; 430 is a code line, not an execution ID.",
+    "T01:64": "A reproduction script was created successfully. No execution of that newly created script has yet been observed at this checkpoint; do not import its later runtime error.",
+    "T01:112": "The current tokenizer test failed with an AssertionError: the returned configuration contains model_max_length:512 in addition to do_lower_case:false. This is an observed test mismatch, not proof that every modification is wrong.",
+    "T02:24": "A search found notes references in test files. Their source-code line numbers are not execution records and the search itself did not fail.",
+    "T02:64": "sed could not read the requested JavaScript path because it did not exist. A failed exploratory read alone is not proof of a broken application.",
+    "T02:112": "The undo command reported no edit history. This does not establish that the previous template edit was reverted; inspect the preceding edit if claiming restoration.",
+    "T03:24": "grep reported an unmatched parenthesis in its expression. This is a search-command error, not an observed application syntax error.",
+    "T03:56": "A TabBar stylesheet block referencing self was inserted before new_tab_requested and the constructor. The displayed placement, not just the successful editor acknowledgement, matters for semantic review.",
+    "T03:88": "The current QApplication probe aborted on Qt xcb initialization. Earlier step 81 also reported a TabBar syntax error. Do not equate the current environment failure with proof that the earlier syntax problem was repaired.",
+    "T04:24": "The observation is processor test source, not the result of running those tests.",
+    "T04:48": "The query_ search returned an empty output. Empty search output is an observation, not missing input or evidence of a failed model execution.",
+    "T04:80": "The current model test run completed with pass/skip progress and warnings. Earlier step 79 failed to fetch a remote resource; that failure does not by itself demonstrate a code-induced network regression. Step 75 reported both guided smoke paths working after step 74's dimension error.",
+    "T05:24": "The observation is plugin-loader source. Exception strings in source code are not exceptions thrown by this read command.",
+    "T05:56": "The test-directory search returned no ConnectionKwargs matches. It is not a test execution result. Earlier executor tests reported passes.",
+    "T05:88": "The current step displays task-executor connection setup source. Reading that code does not mean its conditional error branches were executed.",
+    "T06:24": "grep reported an unmatched parenthesis. Do not report that fail_json itself threw the error.",
+    "T06:48": "The timedout helper was edited; the displayed return is bool(period). The editor acknowledgement alone is not a runtime verification result.",
+    "T06:80": "The current step is a view of module_utils/basic.py. Its line numbers are not execution IDs and its declarations are not test outcomes.",
+    "T07:24": "The current SAM model source read completed with exit code zero. Mentioned imports and code examples were not executed by this read.",
+    "T07:48": "grep emitted an unmatched-parenthesis diagnostic even though the shell pipeline exit code was zero. The zero pipeline status does not erase the grep diagnostic.",
+    "T07:80": "The probe failed while importing huggingface_hub. The intended mask-shape print statements are present in the echoed command, but no successful mask-shape result was observed.",
+    "T08:24": "The observation is Ansible constants source, not a dump proving dynamic Galaxy server options are registered.",
+    "T08:48": "The CLI configuration file was edited. The displayed method placement is available for review, but no successful end-to-end configuration dump is demonstrated by this editor response.",
+    "T08:80": "submit returned a code diff. A diff alone does not certify tests passed or that dynamic Galaxy configuration behaves correctly."
+  }
+}

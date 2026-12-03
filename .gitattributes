@@ -2,3 +2,5 @@
 /pilot/memory_representation_long_swe_v2/** -text whitespace=cr-at-eol
 /segmenter/memory_representation_pilot.py -text
 /remote_pilots/openhands_smoke/run_memory_representation.sh text eol=lf
+/pilot/verifier_calibration_v1/** -text whitespace=cr-at-eol
+/remote_pilots/openhands_smoke/run_verifier_calibration.sh text eol=lf
