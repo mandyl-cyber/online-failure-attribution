@@ -1,0 +1,15 @@
+{
+  "author": "AI-authored exploratory memory; not independent human annotation",
+  "prefix_blind_review": false,
+  "policy": "Goal descriptions are tentative organizer interpretations, not agent assertions or correctness labels. Ranges are contiguous local-goal drafts. Never treat them as oracle online segmentation performance.",
+  "traces": {
+    "T01": [[1,"Support custom configuration and model registration"],[77,"Check tokenizer configuration compatibility with registration changes"],[115,"Check broader auto-model regressions"],[119,"Prepare the patch for submission"]],
+    "T02": [[1,"Understand list seed storage and note handling"],[30,"Check request-context behavior of list endpoints"],[36,"Implement annotated seed storage and round-trip handling"],[80,"Connect list seed notes to editing interfaces"],[101,"Update list indexing and note access"],[106,"Render notes in list views"],[116,"Prepare the patch for submission"]],
+    "T03": [[1,"Provide a shared QColor-to-stylesheet conversion path"],[50,"Integrate QColor conversion with widget stylesheets"],[89,"Prepare the patch for submission"]],
+    "T04": [[1,"Integrate query-image preprocessing with OWL-ViT inputs"],[56,"Implement the model's image-guided detection branch"],[76,"Check processor and pipeline compatibility"],[88,"Prepare the patch for submission"]],
+    "T05": [[1,"Isolate worker process I/O and initialization"],[66,"Check connection-plugin initialization contracts"],[77,"Update worker-to-executor argument handling"],[85,"Review and submit the worker isolation patch"]],
+    "T06": [[1,"Inspect compatibility requirements across Ansible components"],[43,"Implement the required compatibility changes"],[59,"Probe templating and legacy YAML constructor behavior"],[62,"Probe module deprecation and lookup error handling"],[81,"Recheck compatibility cases and CLI error reporting"],[84,"Prepare the patch for submission"]],
+    "T07": [[1,"Support segmentation-map preprocessing in the SAM image processor"]],
+    "T08": [[1,"Support configuration errors for required Galaxy options"],[23,"Load dynamic Galaxy server configuration definitions"],[30,"Expose Galaxy server options in configuration commands"],[60,"Check server-definition registration and configuration lookup"],[75,"Prepare the patch for submission"]]
+  }
+}
