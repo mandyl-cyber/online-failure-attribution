@@ -15,3 +15,5 @@
 /pilot/failure_alert_eval_external_v1/** -text whitespace=cr-at-eol
 /pilot/failure_alert_eval_success_v1/** -text whitespace=cr-at-eol
 /pilot/failure_alert_eval_blind_v1/** -text whitespace=cr-at-eol
+/pilot/failure_alert_pipeline_v1/** -text whitespace=cr-at-eol
+/remote_pilots/openhands_smoke/run_failure_alert_pipeline.sh text eol=lf

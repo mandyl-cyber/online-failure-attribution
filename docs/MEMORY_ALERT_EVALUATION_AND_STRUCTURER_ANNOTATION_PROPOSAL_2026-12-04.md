@@ -1,5 +1,7 @@
 # 提案：用报警评价选择记忆结构，再用记忆标注训练在线组织器
 
+> 范围更新：本页保留早期“风险提醒与干预时机”提案。当前执行以 [Failure Alert 实验计划 V2](MEMORY_FAILURE_ALERT_EXPERIMENT_PLAN_V2_2026-12-04.md) 为准：检测已出现的 failure，不要求 decisive error 定位、干预建议或有效干预期限。报警评价与记忆训练分离的原则不变。
+
 状态：设计提案，尚未新增报警标注、记忆训练集或模型训练。已有结果见 [三维实验汇总](PHASE1_THREE_DIMENSION_RESULTS_2026-12-04.md)。
 
 ## 1. 明确两套数据的职责
