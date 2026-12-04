@@ -4,3 +4,5 @@
 /remote_pilots/openhands_smoke/run_memory_representation.sh text eol=lf
 /pilot/verifier_calibration_v1/** -text whitespace=cr-at-eol
 /remote_pilots/openhands_smoke/run_verifier_calibration.sh text eol=lf
+/pilot/phase1_memory_study_v1/** -text whitespace=cr-at-eol
+/remote_pilots/openhands_smoke/run_phase1_memory_study.sh text eol=lf

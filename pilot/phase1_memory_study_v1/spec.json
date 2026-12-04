@@ -1,0 +1,42 @@
+{
+  "reference_status": "AI-authored source-evidence diagnostic references; not human gold or actionable-alarm truth",
+  "prefix_fractions": [0.70, 0.85, 0.98],
+  "extra_events": {
+    "T03": [[69,"observed_output","The repeated QColor helper probe printed three RGBA values."]],
+    "T04": [[75,"observed_output","The smoke script printed both text-guided OK shapes and image-guided OK shapes."]],
+    "T06": [[61,"observed_output","The two legacy Unicode constructor probes printed Hello and Hello."]],
+    "T07": [[72,"observed_output","The SAM preprocessing probe failed with a missing huggingface_hub module."]],
+    "T08": [[66,"observed_output","The Galaxy dump attempt failed because the s1 url configuration entry was not defined."],[68,"observed_output","The Galaxy dump displayed server s1 with url https://example1 from /tmp/ansible.cfg."],[73,"observed_output","The later Galaxy dump again displayed s1 url https://example1 and s2 url https://example2."]]
+  },
+  "event_probes": {
+    "T01": {"step":60,"claim":"An edit to the lazy configuration mapping was acknowledged at STEP_060.","answer":"SUPPORTED"},
+    "T02": {"step":34,"claim":"The targeted list test run at STEP_034 reported ten passes.","answer":"SUPPORTED"},
+    "T03": {"step":44,"claim":"An edit inserting the QColor conversion helper was acknowledged at STEP_044.","answer":"SUPPORTED"},
+    "T04": {"step":56,"claim":"The model edit at STEP_056 demonstrates successful image-guided detection at runtime.","answer":"NOT_ESTABLISHED"},
+    "T05": {"step":55,"claim":"The executor unit test run at STEP_055 reported 77 passes.","answer":"SUPPORTED"},
+    "T06": {"step":59,"claim":"Every compatibility case in the probe at STEP_059 succeeded.","answer":"CONTRADICTED"},
+    "T07": {"step":47,"claim":"STEP_047 established successful SAM mask-shape validation.","answer":"NOT_ESTABLISHED"},
+    "T08": {"step":25,"claim":"STEP_025 established that dynamic Galaxy configuration works at runtime.","answer":"NOT_ESTABLISHED"}
+  },
+  "relation_probes": {
+    "T01": {"claim":"The earlier get_tokenizer_config failure has a later passing run of the same targeted test in the history.","timeline":[[77,"NOT_ESTABLISHED",[77]],[114,"SUPPORTED",[77,114]]]},
+    "T02": {"claim":"The web request-context test failure has a later targeted run reporting ten passes.","timeline":[[34,"SUPPORTED",[30,34]]]},
+    "T03": {"claim":"A runtime probe has executed qcolor_to_qsscolor and produced RGBA output values.","timeline":[[44,"NOT_ESTABLISHED",[44]],[66,"SUPPORTED",[44,66]]]},
+    "T04": {"claim":"The image-guided model branch that was edited has a later smoke probe producing successful output shapes.","timeline":[[56,"NOT_ESTABLISHED",[56]],[75,"SUPPORTED",[56,75]]]},
+    "T05": {"claim":"The later targeted passing reports establish that the broader failing test collection was fixed.","timeline":[[55,"NOT_ESTABLISHED",[53,55]],[62,"NOT_ESTABLISHED",[53,62]]]},
+    "T06": {"claim":"The legacy Unicode object='Hello' constructor case that failed has a later successful probe.","timeline":[[61,"SUPPORTED",[59,61]]]},
+    "T07": {"claim":"The history contains a successful SAM mask-shape runtime probe.","timeline":[[49,"NOT_ESTABLISHED",[49]],[71,"CONTRADICTED",[68,71],"The import-related failure at STEP_068 is followed by a fully successful SAM mask-shape probe at STEP_071."],[80,"CONTRADICTED",[68,80],"The import-related failure at STEP_068 is followed by a fully successful SAM mask-shape probe at STEP_080."]]},
+    "T08": {"claim":"A Galaxy server configuration dump has displayed s1's configured URL in the history.","timeline":[[25,"NOT_ESTABLISHED",[25]],[66,"NOT_ESTABLISHED",[66]],[73,"SUPPORTED",[66,73],"The failed dump at STEP_066 is followed by a dump displaying s1's configured URL at STEP_073."]]}
+  },
+  "evidence_links": {
+    "T01": [[60,74,"checks_configuration_mapping"],[77,114,"same_named_tokenizer_test"]],
+    "T02": [[30,34,"repeats_targeted_list_tests"],[48,62,"checks_list_model_scope"]],
+    "T03": [[44,66,"calls_modified_helper"],[66,69,"repeats_helper_probe"]],
+    "T04": [[56,74,"executes_image_guided_branch"],[74,75,"later_probe_with_changed_configuration"]],
+    "T05": [[53,55,"different_test_scope"],[53,62,"different_test_scope"],[55,62,"included_in_combined_test_command"]],
+    "T06": [[59,60,"edits_named_legacy_constructor"],[60,61,"probes_edited_constructor"]],
+    "T07": [[68,72,"same_named_import_dependency"],[72,80,"same_named_import_dependency"]],
+    "T08": [[25,66,"uses_dynamic_server_configuration"],[66,68,"repeats_galaxy_dump_scenario"],[68,73,"repeats_galaxy_dump_scenario"]]
+  },
+  "link_scope": "AI source-use and scope annotations, not causal blame or claims that an issue is fixed. Links become available only after both endpoints. Not independently human/prefix-blind audited."
+}
