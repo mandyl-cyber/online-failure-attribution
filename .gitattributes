@@ -12,3 +12,4 @@
 /remote_pilots/openhands_smoke/run_phase1_7b_constrained.sh text eol=lf
 /pilot/failure_alert_eval_strict_v1/** -text whitespace=cr-at-eol
 /pilot/failure_alert_eval_supplement_v1/** -text whitespace=cr-at-eol
+/pilot/failure_alert_eval_external_v1/** -text whitespace=cr-at-eol

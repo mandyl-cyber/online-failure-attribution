@@ -13,7 +13,9 @@ python -m segmenter.alert_annotation_pilot replay --inputs pilot/failure_alert_e
 
 165 non-locked checkpoints have source-prefix replay checks. No Qwen inference,
 memory training or alert accuracy evaluation has been performed. Blank forms
-remain unreviewed; one separate AI-only prefix example is supplied.
+remain unreviewed; one separate AI-only trace review now covers seven checkpoints
+(six CONTINUE and one WARN), leaving 158 non-locked checkpoints pending. This is
+not human gold or a full benign-trajectory certification.
 
 See [LABELING_GUIDE.md](LABELING_GUIDE.md). Frozen source/admin files are hashed;
 editable reviews and AI drafts are not mistaken for frozen reference gold.
