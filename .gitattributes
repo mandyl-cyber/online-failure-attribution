@@ -8,3 +8,5 @@
 /remote_pilots/openhands_smoke/run_phase1_memory_study.sh text eol=lf
 /pilot/phase1_7b_followup_v1/** -text whitespace=cr-at-eol
 /remote_pilots/openhands_smoke/run_phase1_7b_followup.sh text eol=lf
+/pilot/phase1_7b_constrained_v2/** -text whitespace=cr-at-eol
+/remote_pilots/openhands_smoke/run_phase1_7b_constrained.sh text eol=lf
