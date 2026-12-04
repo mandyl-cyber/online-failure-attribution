@@ -1,5 +1,7 @@
 # 严格长程新来源与前缀复核：第二批执行
 
+> 此页保留第二批历史状态。后续补充了 17 条运行，且发现旧 N 编号可能暴露终局；新增的 N002 AI 示范不能作为严格盲审证据。当前审阅入口与限制见 [第三批执行记录](ALERT_SUCCESS_ENRICHMENT_AND_BLIND_POOL_2026-12-04.md)。
+
 ## 1. 新增长程候选
 
 第一批审计证实，本地 CodeTraceBench 中 >=80 条记录的 SWE 任务全部已用于开发。为补数据，本轮下载并核验了 [Nebius 官方轨迹集](https://huggingface.co/datasets/nebius/SWE-agent-trajectories) 的一个固定分片，未下载全库。

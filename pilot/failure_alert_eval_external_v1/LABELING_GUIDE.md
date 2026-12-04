@@ -1,5 +1,10 @@
 # Long-source alert review
 
+**Follow-up restriction:** original N numbering may reveal terminal outcome.
+The command below is a historical interface example, not a blind evaluation
+procedure. Use the [neutral-pool guide](../failure_alert_eval_blind_v1/LABELING_GUIDE.md)
+for new independent reviews. N002's existing AI judgments are rubric examples only.
+
 Use the same CONTINUE / WARN / UNDETERMINED definitions and review-receipt fields
 as the [supplementary labeling guide](../failure_alert_eval_supplement_v1/LABELING_GUIDE.md).
 Its 50–79-record population description applies only to that older pack. Here,

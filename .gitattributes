@@ -13,3 +13,5 @@
 /pilot/failure_alert_eval_strict_v1/** -text whitespace=cr-at-eol
 /pilot/failure_alert_eval_supplement_v1/** -text whitespace=cr-at-eol
 /pilot/failure_alert_eval_external_v1/** -text whitespace=cr-at-eol
+/pilot/failure_alert_eval_success_v1/** -text whitespace=cr-at-eol
+/pilot/failure_alert_eval_blind_v1/** -text whitespace=cr-at-eol
