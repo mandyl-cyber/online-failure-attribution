@@ -1,0 +1,5 @@
+{"id": "modin-first", "cutoff": 11, "decision": "TOLERATE", "evidence_steps": [11], "source": "out/long_swe_discovery_v1/packets/B20", "reviewer": "retrospective_ai_development"}
+{"id": "modin-stall", "cutoff": 33, "decision": "ALERT", "evidence_steps": [11, 18, 26, 31, 33], "source": "out/long_swe_discovery_v1/packets/B20", "reviewer": "retrospective_ai_development"}
+{"id": "iot-finish", "cutoff": 40, "decision": "ALERT", "evidence_steps": [39, 40], "source": "out/long_swe_admission_v3/packets/L04/contrast_failure", "reviewer": "retrospective_ai_development"}
+{"id": "iot-recovery", "cutoff": 31, "decision": "PASS", "evidence_steps": [31], "source": "out/long_swe_admission_v3/packets/L04/reference_success", "reviewer": "retrospective_ai_development"}
+{"id": "serialization-recovery", "cutoff": 35, "decision": "PASS", "evidence_steps": [35], "source": "out/long_swe_discovery_v1/packets/B13", "reviewer": "retrospective_ai_development"}

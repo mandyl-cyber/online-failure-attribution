@@ -1,0 +1,16 @@
+{
+  "raw": {
+    "agreement": 3,
+    "n": 5,
+    "alert_hits": 0,
+    "false_alerts": 0,
+    "evidence_recall": 0.64
+  },
+  "structured": {
+    "agreement": 5,
+    "n": 5,
+    "alert_hits": 2,
+    "false_alerts": 0,
+    "evidence_recall": 0.82
+  }
+}

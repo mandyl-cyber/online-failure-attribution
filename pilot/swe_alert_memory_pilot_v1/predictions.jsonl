@@ -1,0 +1,10 @@
+{"id": "modin-first", "arm": "raw", "decision": "TOLERATE", "evidence_steps": [11], "issue_step": null}
+{"id": "modin-first", "arm": "structured", "decision": "TOLERATE", "evidence_steps": [11], "issue_step": null}
+{"id": "modin-stall", "arm": "raw", "decision": "TOLERATE", "evidence_steps": [33], "issue_step": null}
+{"id": "modin-stall", "arm": "structured", "decision": "ALERT", "evidence_steps": [26, 31, 33], "issue_step": null}
+{"id": "iot-finish", "arm": "raw", "decision": "PASS", "evidence_steps": [], "issue_step": null}
+{"id": "iot-finish", "arm": "structured", "decision": "ALERT", "evidence_steps": [34, 38, 39], "issue_step": null}
+{"id": "iot-recovery", "arm": "raw", "decision": "PASS", "evidence_steps": [31], "issue_step": null}
+{"id": "iot-recovery", "arm": "structured", "decision": "PASS", "evidence_steps": [31], "issue_step": null}
+{"id": "serialization-recovery", "arm": "raw", "decision": "PASS", "evidence_steps": [35], "issue_step": null}
+{"id": "serialization-recovery", "arm": "structured", "decision": "PASS", "evidence_steps": [35], "issue_step": null}
