@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 from urllib.request import Request, urlopen
+from urllib.error import URLError
 
 from scripts.run_swe_alert_memory_pilot import ROOT, rows, write_rows
 
@@ -18,6 +19,16 @@ def main():
     requests = rows(args.inputs)
     completed = rows(args.out) if args.out.exists() else []
     done = {(item["id"], item["arm"]) for item in completed if item["status"] == "ok"}
+    base_url = f"http://127.0.0.1:{args.port}/v1"
+    if any((item["id"], item["arm"]) not in done for item in requests):
+        try:
+            with urlopen(f"{base_url}/models", timeout=5) as response:
+                models = {entry["id"] for entry in json.load(response)["data"]}
+        except (URLError, TimeoutError, ValueError, KeyError, TypeError) as error:
+            parser.exit(1, f"Cannot read models at {base_url}/models: {error}\n"
+                           "Start the local Qwen server first. See remote_pilots/qwen_tool_server/README.md.\n")
+        if args.model not in models:
+            parser.exit(1, f"Model {args.model!r} is unavailable. Served models: {sorted(models)}\n")
     for item in requests:
         if (item["id"], item["arm"]) in done:
             continue
@@ -35,10 +46,14 @@ def main():
                 {"role": "user", "content": prompt},
             ],
         }
-        request = Request(f"http://127.0.0.1:{args.port}/v1/chat/completions",
+        request = Request(f"{base_url}/chat/completions",
                           data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
-        with urlopen(request, timeout=180) as response:
-            content = json.load(response)["choices"][0]["message"]["content"]
+        try:
+            with urlopen(request, timeout=180) as response:
+                content = json.load(response)["choices"][0]["message"]["content"]
+        except (URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError) as error:
+            parser.exit(1, f"Request {item['id']}/{item['arm']} failed: {error}\n"
+                           f"Fix the server and rerun to resume from {args.out}.\n")
         receipt = {"id": item["id"], "arm": item["arm"], "model": args.model,
                    "raw_response": content, "status": "invalid"}
         try:
