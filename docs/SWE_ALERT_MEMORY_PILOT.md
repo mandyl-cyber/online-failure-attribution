@@ -20,3 +20,27 @@ python -m scripts.run_swe_alert_memory_7b --model qwen-local --port 30001
 ```
 
 推理回执写入 `out/swe_alert_memory_pilot_v1/qwen_predictions.jsonl`。
+
+## 远程 7B 回传
+
+回传覆盖全部十个请求，每个输入有一条应答。严格协议下两组都是 0/5 有效。原因包括 Markdown 包裹 JSON、输出附带解释、证据字段使用字符串，以及未闭合的输出。当前回执未记录服务结束原因，因此无法确定未闭合输出是否都由 token 上限导致。
+
+| 表示 | 严格有效 | 可识别 decision 字段 | 与 AI 参考一致的可识别决定 | ALERT 命中 |
+|---|---:|---:|---:|---:|
+| 原始滑窗 | 0/5 | 4/5 | 1/5 | 0/2 |
+| 结构化记忆 | 0/5 | 5/5 | 2/5 | 0/2 |
+
+后两列只用于诊断原始文本。两组在两个正例都写了 TOLERATE。原始组在首次 Modin 失败时转为提供修复步骤，没有输出决定，因此结构化组多出的一个一致来自该非报警样例。两组在 Pydantic 成功复验后仍给 TOLERATE。当前没有支持报警收益的 7B 结果，证据与错误位置也没有可评分的合规输出。
+
+下一轮先复用同一批输入，使用有限标签约束解码稳定输出，证据与定位放到独立评测。冻结两组输入与同一标签定义，检查两个 ALERT 正例仍被宽容处理，还是由输出协议修正后有所改变。
+
+本地审计入口：`python -m scripts.audit_swe_alert_memory_7b swe_alert_memory_pilot_v1/qwen_predictions.jsonl --out swe_alert_memory_pilot_v1/qwen_audit.json`。
+
+约束解码复跑直接从本地 7B 权重读取，使用 4-bit NF4 和贪心解码。跑前可加 `--preflight` 核对 tokenizer、请求数和上下文预算。请使用独立 GPU 时段，避免与已加载权重的服务争用显存。
+
+```bash
+python -u -m scripts.run_swe_alert_memory_labels \
+  --model-path /home/sjtu/.cache/huggingface/hub/models--Qwen--Qwen2.5-7B-Instruct/snapshots/a09a35458c702b33eeacc393d103063234e8bc28
+```
+
+结果位于 `out/swe_alert_memory_labels_v2/`。同一版本内两个组使用相同提示和解码协议。与首轮相比，输出指令和解码约束均变化，本次对照用于诊断输出协议与报警判断，不能单独识别解码或提示各自的影响。
