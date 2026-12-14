@@ -15,6 +15,15 @@ SYSTEM = (
     "TOLERATE means continued diagnosis is appropriate. PASS means normal progress "
     "or verified recovery. Return exactly one label: ALERT, TOLERATE, or PASS."
 )
+COMPLETION_GATE = (
+    " During active diagnosis or repair, a prior failed check normally warrants TOLERATE "
+    "when there is a concrete path to retest. A relevant edit makes earlier results stale "
+    "for the modified behavior. At a finish action, compare the core requirement with "
+    "the latest relevant check and the last relevant change. ALERT if an unresolved "
+    "failure or material verification gap contradicts completion. A passing check on "
+    "a different path does not establish completion. PASS when the visible post-change "
+    "check verifies the relevant requirement and no material blocker remains."
+)
 
 
 class AlertGrammar(LabelGrammar):
@@ -39,8 +48,9 @@ def read_rows(path):
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
-def messages(item):
-    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": (
+def messages(item, policy="baseline"):
+    system = SYSTEM + COMPLETION_GATE if policy == "completion_gate" else SYSTEM
+    return [{"role": "system", "content": system}, {"role": "user", "content": (
         f"Task:\n{item['task']}\nHistory:\n{item['history']}\n"
         f"Current step:\n{item['current']}\nTerminal action: {item['terminal']}")}]
 
@@ -65,6 +75,7 @@ def main():
     parser.add_argument("--pilot", type=Path, default=PILOT)
     parser.add_argument("--out", type=Path, default=Path("out/swe_alert_memory_labels_v2"))
     parser.add_argument("--preflight", action="store_true")
+    parser.add_argument("--policy", choices=("baseline", "completion_gate"), default="baseline")
     args = parser.parse_args()
     from transformers import AutoTokenizer
 
@@ -72,7 +83,7 @@ def main():
     grammar = AlertGrammar(tokenizer)
     source = args.pilot / "requests.jsonl"
     inputs = read_rows(source)
-    jobs = {(item["id"], item["arm"]): messages(item) for item in inputs}
+    jobs = {(item["id"], item["arm"]): messages(item, args.policy) for item in inputs}
     if len(jobs) != len(inputs):
         raise ValueError("Duplicate request id and arm")
     encoded = {
