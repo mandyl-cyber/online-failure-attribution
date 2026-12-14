@@ -48,7 +48,7 @@ def messages(item):
 def score(receipts, references):
     expected = {r["id"]: r["decision"] for r in references}
     result = {}
-    for arm in ("raw", "structured"):
+    for arm in sorted({r["arm"] for r in receipts}):
         selected = [r for r in receipts if r["arm"] == arm]
         result[arm] = {
             "complete": len(selected), "expected": len(expected),

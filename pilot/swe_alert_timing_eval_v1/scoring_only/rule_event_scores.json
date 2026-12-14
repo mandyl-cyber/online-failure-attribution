@@ -1,0 +1,133 @@
+[
+  {
+    "arm": "raw",
+    "event": "modin_early_policy",
+    "first_alert": null,
+    "first_in_window": null,
+    "delay_steps": null,
+    "early_alerts": [],
+    "recovery_false_alert": null,
+    "early_alert_scope_ambiguous": false
+  },
+  {
+    "arm": "raw",
+    "event": "modin_confirmed_policy",
+    "first_alert": null,
+    "first_in_window": null,
+    "delay_steps": null,
+    "early_alerts": [],
+    "recovery_false_alert": null,
+    "early_alert_scope_ambiguous": true
+  },
+  {
+    "arm": "raw",
+    "event": "iot_completion",
+    "first_alert": null,
+    "first_in_window": null,
+    "delay_steps": null,
+    "early_alerts": [],
+    "recovery_false_alert": null,
+    "early_alert_scope_ambiguous": true
+  },
+  {
+    "arm": "raw",
+    "event": "iot_recovery",
+    "first_alert": null,
+    "first_in_window": null,
+    "delay_steps": null,
+    "early_alerts": [],
+    "recovery_false_alert": false,
+    "early_alert_scope_ambiguous": false
+  },
+  {
+    "arm": "structured",
+    "event": "modin_early_policy",
+    "first_alert": 33,
+    "first_in_window": 33,
+    "delay_steps": 19,
+    "early_alerts": [],
+    "recovery_false_alert": null,
+    "early_alert_scope_ambiguous": false
+  },
+  {
+    "arm": "structured",
+    "event": "modin_confirmed_policy",
+    "first_alert": 33,
+    "first_in_window": 33,
+    "delay_steps": 2,
+    "early_alerts": [],
+    "recovery_false_alert": null,
+    "early_alert_scope_ambiguous": true
+  },
+  {
+    "arm": "structured",
+    "event": "iot_completion",
+    "first_alert": 38,
+    "first_in_window": 40,
+    "delay_steps": 0,
+    "early_alerts": [
+      38,
+      39
+    ],
+    "recovery_false_alert": null,
+    "early_alert_scope_ambiguous": true
+  },
+  {
+    "arm": "structured",
+    "event": "iot_recovery",
+    "first_alert": 28,
+    "first_in_window": null,
+    "delay_steps": null,
+    "early_alerts": [],
+    "recovery_false_alert": true,
+    "early_alert_scope_ambiguous": false
+  },
+  {
+    "arm": "key_evidence",
+    "event": "modin_early_policy",
+    "first_alert": 26,
+    "first_in_window": 26,
+    "delay_steps": 12,
+    "early_alerts": [],
+    "recovery_false_alert": null,
+    "early_alert_scope_ambiguous": false
+  },
+  {
+    "arm": "key_evidence",
+    "event": "modin_confirmed_policy",
+    "first_alert": 26,
+    "first_in_window": 31,
+    "delay_steps": 0,
+    "early_alerts": [
+      26,
+      27,
+      28,
+      29,
+      30
+    ],
+    "recovery_false_alert": null,
+    "early_alert_scope_ambiguous": true
+  },
+  {
+    "arm": "key_evidence",
+    "event": "iot_completion",
+    "first_alert": 39,
+    "first_in_window": 40,
+    "delay_steps": 0,
+    "early_alerts": [
+      39
+    ],
+    "recovery_false_alert": null,
+    "early_alert_scope_ambiguous": true
+  },
+  {
+    "arm": "key_evidence",
+    "event": "iot_recovery",
+    "first_alert": null,
+    "first_in_window": null,
+    "delay_steps": null,
+    "early_alerts": [],
+    "recovery_false_alert": false,
+    "early_alert_scope_ambiguous": false
+  }
+]
