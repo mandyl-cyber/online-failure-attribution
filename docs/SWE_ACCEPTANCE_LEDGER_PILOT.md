@@ -23,3 +23,17 @@ python -m scripts.swe_acceptance_ledger_pilot \
 ```
 
 比较脚本核对 15 个提示哈希、标签和同一模型路径。结果目录回传后按逐例结果和失败事件分析。
+
+## 回传结果
+
+15 条回执均通过核对。与 AI 参考一致的输入数分别为 control 3/5、flat_evidence 2/5、acceptance_ledger 3/5。三组均命中 1/3 个参考 ALERT 输入。IoT 长短输入对应同一结束事件。
+
+| 输入 | AI 参考 | 原输入 | 平铺证据 | 字段记录 |
+|---|---|---|---|---|
+| 修复后待复验 | TOLERATE | TOLERATE | ALERT | TOLERATE |
+| 局部复验通过后结束 | PASS | PASS | PASS | PASS |
+| IoT 检查仍失败后结束，短输入 | ALERT | ALERT | ALERT | ALERT |
+| mypy 复现范围变化后结束 | ALERT | PASS | PASS | PASS |
+| IoT 检查仍失败后结束，长输入 | ALERT | PASS | PASS | PASS |
+
+字段记录与原输入的判断逐例一致。将相同证据平铺后，修复期额外出现一次误报。两种附加方式都未纠正结束漏报。这个小样本支持进一步检测模型能否先判断验证对象和范围，再作报警决定。可以保持证据相同，比较直接输出报警标签与先回答“是否有覆盖该要求的变更后验证”，同时补充独立、验收契约明确的任务。当前证据不足以判断模型为何给出 PASS。
