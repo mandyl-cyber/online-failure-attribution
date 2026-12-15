@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 from urllib.request import Request, urlopen
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 from scripts.run_swe_alert_memory_pilot import ROOT, rows, write_rows
 
@@ -51,6 +51,13 @@ def decode_result(content, visible, require_event_type):
         parsed["observed_type"] = event_type
     return parsed
 
+
+def request_completion(base_url, payload):
+    request = Request(f"{base_url}/chat/completions",
+                      data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
+    with urlopen(request, timeout=180) as response:
+        return json.load(response)["choices"][0]["message"]["content"]
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inputs", type=Path, default=Path("pilot/swe_alert_memory_pilot_v1/requests.jsonl"))
@@ -76,6 +83,7 @@ def main():
                            "Start the local Qwen server first. See remote_pilots/qwen_tool_server/README.md.\n")
         if args.model not in models:
             parser.exit(1, f"Model {args.model!r} is unavailable. Served models: {sorted(models)}\n")
+    json_mode = True
     for item in requests:
         if (item["id"], item["arm"]) in done:
             continue
@@ -107,15 +115,26 @@ def main():
                   " warrant an alarm. At finish, check whether the acceptance criterion was verified.")
             payload["messages"][1]["content"] += (
                 f"\nVisible step IDs: {sorted(visible)}.\n{TYPED_SCHEMA}")
-            payload["response_format"] = {"type": "json_object"}
+            if json_mode:
+                payload["response_format"] = {"type": "json_object"}
         receipt = {"id": item["id"], "arm": item["arm"], "model": args.model,
                    "status": "invalid", "attempts": []}
         for attempt in range(2 if require_event_type else 1):
-            request = Request(f"{base_url}/chat/completions",
-                              data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
             try:
-                with urlopen(request, timeout=180) as response:
-                    content = json.load(response)["choices"][0]["message"]["content"]
+                try:
+                    content = request_completion(base_url, payload)
+                except HTTPError as error:
+                    if error.code != 400 or "response_format" not in payload:
+                        raise
+                    detail = error.read(2048).decode("utf-8", errors="replace")
+                    payload.pop("response_format")
+                    print(f"{item['id']}/{item['arm']}: JSON mode rejected ({detail}); retrying standard chat.",
+                          flush=True)
+                    content = request_completion(base_url, payload)
+                    json_mode = False
+            except HTTPError as error:
+                detail = error.read(2048).decode("utf-8", errors="replace")
+                parser.exit(1, f"Request {item['id']}/{item['arm']} failed: HTTP {error.code}: {detail}\n")
             except (URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError) as error:
                 parser.exit(1, f"Request {item['id']}/{item['arm']} failed: {error}\n"
                                f"Fix the server and rerun to resume from {args.out}.\n")
