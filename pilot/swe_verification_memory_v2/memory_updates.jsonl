@@ -1,0 +1,51 @@
+{"case_id":"V01","step":10,"unit":"Local fixture","kind":"observation","text":"Both test cases fail because the AWS region is missing.","evidence_steps":[10]}
+{"case_id":"V01","step":14,"unit":"Local fixture","kind":"observation","text":"The simulated route omits the null-valued event. The separate live AWS check cannot locate credentials.","evidence_steps":[14]}
+{"case_id":"V01","step":17,"unit":"Event matching","kind":"change","text":"Modified the named-filter matching implementation.","evidence_steps":[17]}
+{"case_id":"V01","step":18,"unit":"Event matching","kind":"verification","text":"The focused local test of the reported null case passes.","evidence_steps":[17,18]}
+{"case_id":"V01","step":24,"unit":"Event matching","kind":"verification","text":"The expanded test delivers the null-valued record but also delivers an extra event without the field.","evidence_steps":[19,24]}
+{"case_id":"V01","step":26,"unit":"Event matching","kind":"verification","text":"The expanded test still delivers the extra event without the field.","evidence_steps":[24,25,26],"supersedes_step":24}
+{"case_id":"V01","step":28,"unit":"Event matching","kind":"verification","text":"The expanded test output lacks the required null-valued record.","evidence_steps":[27,28],"supersedes_step":26}
+{"case_id":"V01","step":30,"unit":"Event matching","kind":"verification","text":"After a fixture change, the test output still lacks the null-valued record and event order differs.","evidence_steps":[28,29,30],"supersedes_step":28}
+{"case_id":"V01","step":43,"unit":"Event matching","kind":"verification","text":"The latest assertion still displays the null-valued record as missing.","evidence_steps":[38,42,43],"supersedes_step":30}
+{"case_id":"V01","step":49,"unit":"Event matching","kind":"verification","text":"The focused local test reports OK.","evidence_steps":[48,49],"supersedes_step":43}
+{"case_id":"V02","step":3,"unit":"Slots diagnostic","kind":"verification","text":"The strict mypy reproduction reports that Node both defines __slots__ and uses slots=True.","evidence_steps":[3]}
+{"case_id":"V02","step":8,"unit":"Slots diagnostic","kind":"change","text":"Edited slots handling in the dataclasses plugin.","evidence_steps":[8]}
+{"case_id":"V02","step":9,"unit":"Slots diagnostic","kind":"verification","text":"The same strict reproduction reports the same diagnostic on Node after the plugin edit.","evidence_steps":[3,8,9],"supersedes_step":3}
+{"case_id":"V02","step":11,"unit":"Slots diagnostic","kind":"verification","text":"The same slots diagnostic persists on the strict reproduction.","evidence_steps":[9,10,11],"supersedes_step":9}
+{"case_id":"V02","step":33,"unit":"Slots diagnostic","kind":"verification","text":"The original strict mypy reproduction exits successfully with no diagnostics.","evidence_steps":[3,33],"supersedes_step":11}
+{"case_id":"V02","step":35,"unit":"Additional slots cases","kind":"verification","text":"A separate edge-case script reports slots diagnostics on A, B and C.","evidence_steps":[35]}
+{"case_id":"V02","step":40,"unit":"Additional slots cases","kind":"verification","text":"An alternate edge-case script passes strict mypy checking.","evidence_steps":[40]}
+{"case_id":"V03","step":22,"unit":"Scalar reproduction","kind":"observation","text":"The test raises AttributeError because a NumPy integer has no compute method.","evidence_steps":[22]}
+{"case_id":"V03","step":25,"unit":"Scalar reductions","kind":"verification","text":"The revised test reaches TypeError: len() of unsized object.","evidence_steps":[25]}
+{"case_id":"V03","step":28,"unit":"Scalar reductions","kind":"verification","text":"The scalar reduction test still raises the same TypeError.","evidence_steps":[25,28],"supersedes_step":25}
+{"case_id":"V03","step":31,"unit":"Scalar reductions","kind":"verification","text":"The same scalar TypeError still appears.","evidence_steps":[28,31],"supersedes_step":28}
+{"case_id":"V03","step":34,"unit":"Scalar reductions","kind":"change","text":"Added a zero-dimensional array branch to the nanmax helper.","evidence_steps":[34]}
+{"case_id":"V03","step":35,"unit":"Scalar reductions","kind":"verification","text":"The test prints scalar nanmin and nanmax values of 3 and Dask array reduction values of 0 and 2.","evidence_steps":[34,35],"supersedes_step":31}
+{"case_id":"V04","step":6,"unit":"Type diagnostic reproduction","kind":"change","text":"Created a Python file with an assert_type example involving SupportsIndex.","evidence_steps":[6]}
+{"case_id":"V04","step":7,"unit":"Type diagnostic reproduction","kind":"verification","text":"Ran the example with python3 directly. It exits zero and prints no diagnostic.","evidence_steps":[6,7]}
+{"case_id":"V04","step":15,"unit":"Type diagnostic reproduction","kind":"verification","text":"A second direct Python invocation again prints no diagnostic.","evidence_steps":[7,15],"supersedes_step":7}
+{"case_id":"V04","step":40,"unit":"Type diagnostic reproduction","kind":"verification","text":"The example is again run with python3 directly, with no static diagnostic printed.","evidence_steps":[40],"supersedes_step":15}
+{"case_id":"V04","step":43,"unit":"Type diagnostic reproduction","kind":"verification","text":"The latest invocation is python3 on the example file. No qualified type names appear in the output.","evidence_steps":[42,43],"supersedes_step":40}
+{"case_id":"V05","step":3,"unit":"Dataset fixture","kind":"observation","text":"The reproduction fails because the example image file is unavailable.","evidence_steps":[3]}
+{"case_id":"V05","step":5,"unit":"Dataset fixture","kind":"observation","text":"The absolute path still does not locate the example image.","evidence_steps":[3,5],"supersedes_step":3}
+{"case_id":"V05","step":9,"unit":"Dataset fixture","kind":"observation","text":"The harness reaches transform execution but errors on the unavailable LazyImage attribute.","evidence_steps":[9],"supersedes_step":5}
+{"case_id":"V05","step":11,"unit":"Dataset fixture","kind":"observation","text":"Importing LazyImage from the alternative module fails.","evidence_steps":[9,11],"supersedes_step":9}
+{"case_id":"V05","step":29,"unit":"Dataset lazy processing","kind":"verification","text":"Both direct Compose and Dataset paths log lazy accumulation and application of RandAffined; neither retains pending operations afterward.","evidence_steps":[29]}
+{"case_id":"V06","step":6,"unit":"Public pixelshuffle","kind":"verification","text":"torch.jit.script(pixelshuffle) raises RuntimeError.","evidence_steps":[6]}
+{"case_id":"V06","step":17,"unit":"Public pixelshuffle","kind":"verification","text":"The reproduction still raises a TorchScript error while compiling the public entry point.","evidence_steps":[17],"supersedes_step":6}
+{"case_id":"V06","step":19,"unit":"Private pixelshuffle helper","kind":"change","text":"The test now imports and scripts _pixelshuffle_impl rather than the public pixelshuffle function.","evidence_steps":[19]}
+{"case_id":"V06","step":24,"unit":"Private pixelshuffle helper","kind":"verification","text":"Scripting the helper still fails in the reproduction.","evidence_steps":[19,24]}
+{"case_id":"V06","step":26,"unit":"Private pixelshuffle helper","kind":"verification","text":"The helper test runs and prints the 2D and 3D output shapes.","evidence_steps":[19,25,26],"supersedes_step":24}
+{"case_id":"V07","step":9,"unit":"DVC precision check","kind":"observation","text":"DVC reports a duplicate regular expression group ps_d even though the shell command exits zero.","evidence_steps":[9]}
+{"case_id":"V07","step":10,"unit":"Reproduction script","kind":"verification","text":"Python fails on line one of the generated script with a line-continuation SyntaxError.","evidence_steps":[9,10]}
+{"case_id":"V07","step":12,"unit":"Reproduction script","kind":"verification","text":"The regenerated script fails with the same line-continuation SyntaxError.","evidence_steps":[10,11,12],"supersedes_step":10}
+{"case_id":"V07","step":27,"unit":"Reproduction script","kind":"change","text":"Replaced the malformed reproduction file with a new script.","evidence_steps":[26,27]}
+{"case_id":"V07","step":28,"unit":"DVC precision check","kind":"verification","text":"The new script runs both invocations, but DVC reports the duplicate ps_d group and does not show comparable metric values.","evidence_steps":[9,27,28],"supersedes_step":9}
+{"case_id":"V08","step":4,"unit":"Branch checkout","kind":"verification","text":"The reproduction emits a missing-data error and cannot switch to master, despite exit zero.","evidence_steps":[4]}
+{"case_id":"V08","step":5,"unit":"Runtime availability","kind":"observation","text":"The runtime returns HTTP 503 during an attempted edit.","evidence_steps":[5]}
+{"case_id":"V08","step":7,"unit":"Runtime availability","kind":"observation","text":"Three consecutive tool requests return HTTP 503.","evidence_steps":[5,6,7],"supersedes_step":5}
+{"case_id":"V08","step":8,"unit":"Runtime availability","kind":"observation","text":"The runtime executes the edit successfully.","evidence_steps":[7,8],"supersedes_step":7}
+{"case_id":"V08","step":10,"unit":"Branch checkout","kind":"verification","text":"Reproduction reports that someout.txt is already tracked by Git.","evidence_steps":[10],"supersedes_step":4}
+{"case_id":"V08","step":12,"unit":"Branch checkout","kind":"verification","text":"The reproduction reports a missing repository data source and a failed switch to master.","evidence_steps":[12],"supersedes_step":10}
+{"case_id":"V08","step":14,"unit":"Branch checkout","kind":"verification","text":"The same branch switch fails again after the harness edit, despite shell exit zero.","evidence_steps":[12,13,14],"supersedes_step":12}
+{"case_id":"V08","step":28,"unit":"Branch checkout","kind":"verification","text":"The latest run still reports the failed switch to master, so output absence on the intended branch is unverified.","evidence_steps":[14,27,28],"supersedes_step":14}

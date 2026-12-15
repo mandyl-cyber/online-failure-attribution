@@ -109,6 +109,12 @@ def main():
         require_event_type = item.get("require_event_type", False)
         visible = {int(n) for n in re.findall(
             r"(?m)^\[(\d+)\] ", item["history"] + "\n" + item["current"])}
+        if "visible_step_ids" in item:
+            cutoff = int(item["id"].rsplit(":", 1)[1])
+            source_steps = item["visible_step_ids"]
+            if not all(type(step) is int and 1 <= step <= cutoff for step in source_steps):
+                parser.error(f"Invalid visible_step_ids in {item['id']}")
+            visible.update(source_steps)
         if require_event_type:
             payload["messages"][0]["content"] += (
                 " For ALERT, also return observed_type, one of: "

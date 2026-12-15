@@ -77,14 +77,14 @@ def score(receipts, events, negatives, cases):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--predictions", type=Path, required=True)
+    parser.add_argument("--predictions", type=Path, nargs="+", required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     cases = {row["id"]: len(row["steps"]) for row in read_rows(OUT / "source_only/traces.jsonl")}
     references = OUT / "scoring_only"
     events = read_rows(references / "reference_events.jsonl")
     negatives = read_rows(references / "reference_negative_prefixes.jsonl")
-    rows = read_rows(args.predictions)
+    rows = [row for path in args.predictions for row in read_rows(path)]
     result = {arm: score([row for row in rows if row["arm"] == arm], events, negatives, cases)
               for arm in sorted({row["arm"] for row in rows})}
     if not result:
