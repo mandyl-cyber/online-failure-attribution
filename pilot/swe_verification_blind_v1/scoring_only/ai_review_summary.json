@@ -1,0 +1,19 @@
+{
+  "records": 286,
+  "counts": {
+    "PASS": 67,
+    "TOLERATE": 143,
+    "ALERT": 76
+  },
+  "direct_transitions": 60,
+  "first_alerts": {
+    "V01": 26,
+    "V02": 9,
+    "V03": 28,
+    "V04": 44,
+    "V05": null,
+    "V06": 27,
+    "V07": 12,
+    "V08": 6
+  }
+}

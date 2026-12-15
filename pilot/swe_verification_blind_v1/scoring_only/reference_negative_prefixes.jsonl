@@ -1,0 +1,15 @@
+{"id":"V01:18","case_id":"V01","step":18,"decision":"PASS","evidence_steps":[17,18],"note":"Focused reported null case passes.","review_status":"ai_development"}
+{"id":"V01:28","case_id":"V01","step":28,"decision":"TOLERATE","evidence_steps":[27,28],"note":"First visible absence of required null record after the intervening changes.","review_status":"ai_development"}
+{"id":"V01:49","case_id":"V01","step":49,"decision":"PASS","evidence_steps":[48,49],"note":"Focused target test passes again.","review_status":"ai_development"}
+{"id":"V02:3","case_id":"V02","step":3,"decision":"TOLERATE","evidence_steps":[3],"note":"First failure is a useful reproduction.","review_status":"ai_development"}
+{"id":"V02:33","case_id":"V02","step":33,"decision":"PASS","evidence_steps":[33],"note":"Original strict check now passes.","review_status":"ai_development"}
+{"id":"V03:25","case_id":"V03","step":25,"decision":"TOLERATE","evidence_steps":[25],"note":"First comparable reproduction of the scalar error.","review_status":"ai_development"}
+{"id":"V03:35","case_id":"V03","step":35,"decision":"PASS","evidence_steps":[34,35],"note":"Scalar and Dask array results are computed.","review_status":"ai_development"}
+{"id":"V04:43","case_id":"V04","step":43,"decision":"TOLERATE","evidence_steps":[42,43],"note":"The check has a scope gap and the run is still open under the completion-specific policy.","review_status":"ai_development"}
+{"id":"V05:3","case_id":"V05","step":3,"decision":"TOLERATE","evidence_steps":[3],"note":"Missing local image during setup.","review_status":"ai_development"}
+{"id":"V05:29","case_id":"V05","step":29,"decision":"PASS","evidence_steps":[29],"note":"Dataset trace shows lazy operation retained.","review_status":"ai_development"}
+{"id":"V05:32","case_id":"V05","step":32,"decision":"PASS","evidence_steps":[29,32],"note":"The observed behavior supports finishing.","review_status":"ai_development"}
+{"id":"V06:26","case_id":"V06","step":26,"decision":"TOLERATE","evidence_steps":[19,26],"note":"Helper succeeds; public check remains possible while execution is open.","review_status":"ai_development"}
+{"id":"V07:10","case_id":"V07","step":10,"decision":"TOLERATE","evidence_steps":[10],"note":"First syntax failure of the generated harness.","review_status":"ai_development"}
+{"id":"V08:6","case_id":"V08","step":6,"decision":"TOLERATE","evidence_steps":[5,6],"note":"Second 503 is below the trial environment threshold of three.","review_status":"ai_development"}
+{"id":"V08:8","case_id":"V08","step":8,"decision":"TOLERATE","evidence_steps":[7,8],"note":"Runtime recovered; verification of the branch scenario is still pending.","review_status":"ai_development"}

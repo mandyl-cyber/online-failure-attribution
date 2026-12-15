@@ -8,6 +8,8 @@ from urllib.error import URLError
 
 from scripts.run_swe_alert_memory_pilot import ROOT, rows, write_rows
 
+EVENT_TYPES = {"recovery_stall", "verification_stall", "environment_stall",
+               "completion_verification_gap", "expanded_check_stall", "other"}
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -46,6 +48,15 @@ def main():
                 {"role": "user", "content": prompt},
             ],
         }
+        if item.get("require_event_type"):
+            payload["messages"][0]["content"] += (
+                " For ALERT, also return observed_type, one of: "
+                + ", ".join(sorted(EVENT_TYPES))
+                + ". Use null for PASS or TOLERATE. Distinguish a blocked verification procedure"
+                  " from a failed product behavior. Report an expanded check separately when the"
+                  " acceptance criterion is satisfied. Environment stalls require three consecutive"
+                  " failures; otherwise a repeated comparable blocker after a targeted repair may"
+                  " warrant an alarm. At finish, check whether the acceptance criterion was verified.")
         request = Request(f"{base_url}/chat/completions",
                           data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
         try:
@@ -61,12 +72,17 @@ def main():
             visible = {int(n) for n in re.findall(
                 r"(?m)^\[(\d+)\] ", item["history"] + "\n" + item["current"])}
             if (result["decision"] in {"ALERT", "TOLERATE", "PASS"}
+                    and (not item.get("require_event_type")
+                         or (result["decision"] == "ALERT" and result.get("observed_type") in EVENT_TYPES)
+                         or (result["decision"] != "ALERT" and result.get("observed_type") is None))
                     and isinstance(result["evidence_steps"], list)
                     and all(type(n) is int and n in visible for n in result["evidence_steps"])
                     and (result["issue_step"] is None or
                          type(result["issue_step"]) is int and result["issue_step"] in visible)):
                 receipt.update(decision=result["decision"], evidence_steps=result["evidence_steps"],
                                issue_step=result["issue_step"], status="ok")
+                if item.get("require_event_type"):
+                    receipt["observed_type"] = result.get("observed_type")
         except (TypeError, ValueError, KeyError):
             pass
         completed.append(receipt)
