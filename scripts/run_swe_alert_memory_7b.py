@@ -10,6 +10,46 @@ from scripts.run_swe_alert_memory_pilot import ROOT, rows, write_rows
 
 EVENT_TYPES = {"recovery_stall", "verification_stall", "environment_stall",
                "completion_verification_gap", "expanded_check_stall", "other"}
+TYPED_SCHEMA = (
+    'Output one JSON object only. Use this shape: '
+    '{"decision":"ALERT","evidence_steps":[12,15],"issue_step":15,'
+    '"observed_type":"verification_stall"}. The numbers here are examples. '
+    'evidence_steps must contain integer step IDs from the provided list, or [] if none. '
+    'issue_step must be an integer ID from that list or null. Put no explanation in either field.'
+)
+
+
+def decode_result(content, visible, require_event_type):
+    if not isinstance(content, str):
+        raise ValueError("missing_content")
+    body = re.sub(r"^\s*```(?:json)?\s*", "", content, count=1, flags=re.IGNORECASE)
+    try:
+        result, _ = json.JSONDecoder().raw_decode(body.lstrip())
+    except ValueError as error:
+        raise ValueError("invalid_json") from error
+    if not isinstance(result, dict):
+        raise ValueError("expected_object")
+    decision = result.get("decision")
+    if decision not in ("ALERT", "TOLERATE", "PASS"):
+        raise ValueError("invalid_decision")
+    evidence = result.get("evidence_steps")
+    if not isinstance(evidence, list) or any(type(step) is not int for step in evidence):
+        raise ValueError("evidence_not_integer_list")
+    if any(step not in visible for step in evidence):
+        raise ValueError("evidence_step_not_visible")
+    issue = result.get("issue_step")
+    if "issue_step" not in result or (issue is not None and (type(issue) is not int or issue not in visible)):
+        raise ValueError("invalid_issue_step")
+    parsed = dict(decision=decision, evidence_steps=evidence, issue_step=issue)
+    if require_event_type:
+        event_type = result.get("observed_type")
+        if decision == "ALERT":
+            if not isinstance(event_type, str) or event_type not in EVENT_TYPES:
+                raise ValueError("invalid_alert_type")
+        elif "observed_type" not in result or event_type is not None:
+            raise ValueError("expected_null_alert_type")
+        parsed["observed_type"] = event_type
+    return parsed
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -17,8 +57,13 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "qwen_predictions.jsonl")
     parser.add_argument("--model", default="qwen-local")
     parser.add_argument("--port", type=int, default=30001)
+    parser.add_argument("--limit", type=int, help="Run only the first N requests for a smoke test.")
     args = parser.parse_args()
     requests = rows(args.inputs)
+    if args.limit is not None:
+        if args.limit < 1:
+            parser.error("--limit must be positive")
+        requests = requests[:args.limit]
     completed = rows(args.out) if args.out.exists() else []
     done = {(item["id"], item["arm"]) for item in completed if item["status"] == "ok"}
     base_url = f"http://127.0.0.1:{args.port}/v1"
@@ -48,7 +93,10 @@ def main():
                 {"role": "user", "content": prompt},
             ],
         }
-        if item.get("require_event_type"):
+        require_event_type = item.get("require_event_type", False)
+        visible = {int(n) for n in re.findall(
+            r"(?m)^\[(\d+)\] ", item["history"] + "\n" + item["current"])}
+        if require_event_type:
             payload["messages"][0]["content"] += (
                 " For ALERT, also return observed_type, one of: "
                 + ", ".join(sorted(EVENT_TYPES))
@@ -57,37 +105,33 @@ def main():
                   " acceptance criterion is satisfied. Environment stalls require three consecutive"
                   " failures; otherwise a repeated comparable blocker after a targeted repair may"
                   " warrant an alarm. At finish, check whether the acceptance criterion was verified.")
-        request = Request(f"{base_url}/chat/completions",
-                          data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
-        try:
-            with urlopen(request, timeout=180) as response:
-                content = json.load(response)["choices"][0]["message"]["content"]
-        except (URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError) as error:
-            parser.exit(1, f"Request {item['id']}/{item['arm']} failed: {error}\n"
-                           f"Fix the server and rerun to resume from {args.out}.\n")
+            payload["messages"][1]["content"] += (
+                f"\nVisible step IDs: {sorted(visible)}.\n{TYPED_SCHEMA}")
+            payload["response_format"] = {"type": "json_object"}
         receipt = {"id": item["id"], "arm": item["arm"], "model": args.model,
-                   "raw_response": content, "status": "invalid"}
-        try:
-            result = json.loads(content)
-            visible = {int(n) for n in re.findall(
-                r"(?m)^\[(\d+)\] ", item["history"] + "\n" + item["current"])}
-            if (result["decision"] in {"ALERT", "TOLERATE", "PASS"}
-                    and (not item.get("require_event_type")
-                         or (result["decision"] == "ALERT" and result.get("observed_type") in EVENT_TYPES)
-                         or (result["decision"] != "ALERT" and result.get("observed_type") is None))
-                    and isinstance(result["evidence_steps"], list)
-                    and all(type(n) is int and n in visible for n in result["evidence_steps"])
-                    and (result["issue_step"] is None or
-                         type(result["issue_step"]) is int and result["issue_step"] in visible)):
-                receipt.update(decision=result["decision"], evidence_steps=result["evidence_steps"],
-                               issue_step=result["issue_step"], status="ok")
-                if item.get("require_event_type"):
-                    receipt["observed_type"] = result.get("observed_type")
-        except (TypeError, ValueError, KeyError):
-            pass
+                   "status": "invalid", "attempts": []}
+        for attempt in range(2 if require_event_type else 1):
+            request = Request(f"{base_url}/chat/completions",
+                              data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
+            try:
+                with urlopen(request, timeout=180) as response:
+                    content = json.load(response)["choices"][0]["message"]["content"]
+            except (URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError) as error:
+                parser.exit(1, f"Request {item['id']}/{item['arm']} failed: {error}\n"
+                               f"Fix the server and rerun to resume from {args.out}.\n")
+            receipt["raw_response"] = content
+            try:
+                receipt.update(decode_result(content, visible, require_event_type), status="ok")
+            except ValueError as error:
+                receipt["attempts"].append(dict(status="invalid", reason=str(error), raw_response=content))
+                payload["messages"][1]["content"] += f"\nFormatting correction: {error}. {TYPED_SCHEMA}"
+            else:
+                receipt["attempts"].append(dict(status="ok"))
+                break
         completed.append(receipt)
         write_rows(args.out, completed)
-        print(receipt["id"], receipt["arm"], receipt["status"], flush=True)
+        details = receipt["attempts"][-1].get("reason", "")
+        print(receipt["id"], receipt["arm"], receipt["status"], details, flush=True)
 
 
 if __name__ == "__main__":
