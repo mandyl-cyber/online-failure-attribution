@@ -124,6 +124,9 @@ def main():
             if not all(type(step) is int and 1 <= step <= cutoff for step in source_steps):
                 parser.error(f"Invalid visible_step_ids in {item['id']}")
             visible.update(source_steps)
+        if "completion_coverage" in item:
+            payload["messages"][1]["content"] += (
+                "\nVerification coverage observations:\n" + item["completion_coverage"])
         if require_event_type:
             payload["messages"][0]["content"] += (
                 " For ALERT, also return observed_type, one of: "
