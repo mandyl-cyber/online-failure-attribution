@@ -17,6 +17,15 @@ TYPED_SCHEMA = (
     'evidence_steps must contain integer step IDs from the provided list, or [] if none. '
     'issue_step must be an integer ID from that list or null. Put no explanation in either field.'
 )
+COMPLETION_CHECK = (
+    " If Terminal action is true, first compare the required behavior or interface in the"
+    " acceptance criterion with what the observed checks actually exercised and returned."
+    " A successful shell command or a check of a helper is insufficient unless its observed"
+    " result covers the required behavior. If a required check is missing or failed, return"
+    " ALERT with observed_type completion_verification_gap. If the requirement has been"
+    " verified, return PASS unless a distinct alert is warranted. If Terminal action is"
+    " false, apply the ordinary progress and recovery rules."
+)
 
 
 def decode_result(content, visible, require_event_type, allow_partial_evidence=False):
@@ -124,6 +133,8 @@ def main():
                   " acceptance criterion is satisfied. Environment stalls require three consecutive"
                   " failures; otherwise a repeated comparable blocker after a targeted repair may"
                   " warrant an alarm. At finish, check whether the acceptance criterion was verified.")
+            if item.get("completion_check"):
+                payload["messages"][0]["content"] += COMPLETION_CHECK
             payload["messages"][1]["content"] += (
                 f"\nVisible step IDs: {sorted(visible)}.\n{TYPED_SCHEMA}")
             if json_mode:
