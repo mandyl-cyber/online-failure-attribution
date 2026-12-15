@@ -19,7 +19,7 @@ TYPED_SCHEMA = (
 )
 
 
-def decode_result(content, visible, require_event_type):
+def decode_result(content, visible, require_event_type, allow_partial_evidence=False):
     if not isinstance(content, str):
         raise ValueError("missing_content")
     body = re.sub(r"^\s*```(?:json)?\s*", "", content, count=1, flags=re.IGNORECASE)
@@ -33,22 +33,27 @@ def decode_result(content, visible, require_event_type):
     if decision not in ("ALERT", "TOLERATE", "PASS"):
         raise ValueError("invalid_decision")
     evidence = result.get("evidence_steps")
+    evidence_error = None
     if not isinstance(evidence, list) or any(type(step) is not int for step in evidence):
-        raise ValueError("evidence_not_integer_list")
-    if any(step not in visible for step in evidence):
-        raise ValueError("evidence_step_not_visible")
+        evidence_error = "evidence_not_integer_list"
+    elif any(step not in visible for step in evidence):
+        evidence_error = "evidence_step_not_visible"
+    if evidence_error and not allow_partial_evidence:
+        raise ValueError(evidence_error)
     issue = result.get("issue_step")
-    if "issue_step" not in result or (issue is not None and (type(issue) is not int or issue not in visible)):
+    issue_valid = "issue_step" in result and (issue is None or type(issue) is int and issue in visible)
+    if not issue_valid and not allow_partial_evidence:
         raise ValueError("invalid_issue_step")
-    parsed = dict(decision=decision, evidence_steps=evidence, issue_step=issue)
+    valid_evidence = [step for step in evidence if type(step) is int and step in visible] if isinstance(evidence, list) else []
+    parsed = dict(decision=decision, evidence_steps=valid_evidence, issue_step=issue if issue_valid else None)
     if require_event_type:
         event_type = result.get("observed_type")
         if decision == "ALERT":
             if not isinstance(event_type, str) or event_type not in EVENT_TYPES:
                 raise ValueError("invalid_alert_type")
-        elif "observed_type" not in result or event_type is not None:
-            raise ValueError("expected_null_alert_type")
-        parsed["observed_type"] = event_type
+        parsed["observed_type"] = event_type if decision == "ALERT" else None
+        parsed["evidence_status"] = evidence_error or ("valid" if valid_evidence else "empty")
+        parsed["issue_step_status"] = ("valid" if issue is not None else "empty") if issue_valid else "invalid"
     return parsed
 
 
@@ -140,7 +145,9 @@ def main():
                                f"Fix the server and rerun to resume from {args.out}.\n")
             receipt["raw_response"] = content
             try:
-                receipt.update(decode_result(content, visible, require_event_type), status="ok")
+                receipt.update(decode_result(content, visible, require_event_type,
+                                             allow_partial_evidence=require_event_type and attempt == 1),
+                               status="ok")
             except ValueError as error:
                 receipt["attempts"].append(dict(status="invalid", reason=str(error), raw_response=content))
                 payload["messages"][1]["content"] += f"\nFormatting correction: {error}. {TYPED_SCHEMA}"
@@ -149,7 +156,7 @@ def main():
                 break
         completed.append(receipt)
         write_rows(args.out, completed)
-        details = receipt["attempts"][-1].get("reason", "")
+        details = receipt["attempts"][-1].get("reason", receipt.get("evidence_status", ""))
         print(receipt["id"], receipt["arm"], receipt["status"], details, flush=True)
 
 

@@ -62,7 +62,13 @@ def score(receipts, events, negatives, cases):
         resolved = hits + counts["miss"]
         scopes[scope] = dict(counts, total=resolved + counts["incomplete"],
                              recall=hits / resolved if resolved else None)
+    evidence_status = Counter(row.get("evidence_status", "unreported")
+                              for row in indexed.values() if row["status"] == "ok")
+    alert_evidence_status = Counter(row.get("evidence_status", "unreported")
+                                    for row in indexed.values()
+                                    if row["status"] == "ok" and row.get("decision") == "ALERT")
     return dict(scopes=scopes, events=per_event, negatives=per_negative,
+                evidence_status=dict(evidence_status), alert_evidence_status=dict(alert_evidence_status),
                 expected_prefixes=sum(cases.values()), valid_prefixes=sum(
                     row["status"] == "ok" for row in indexed.values()),
                 negative_false_alarms=false_alarms, valid_negative_prefixes=valid_negatives,
