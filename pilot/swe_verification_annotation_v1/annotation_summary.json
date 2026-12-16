@@ -29,13 +29,13 @@
     "n": 34,
     "decisions": {
       "TOLERATE": 23,
-      "PASS": 6,
+      "PASS": 7,
       "UNJUDGEABLE": 3,
-      "ALERT": 2
+      "ALERT": 1
     },
     "states": {
-      "FAILED": 13,
-      "VERIFIED": 6,
+      "FAILED": 12,
+      "VERIFIED": 7,
       "UNRESOLVED": 11,
       "RECHECK_REQUIRED": 4
     }
@@ -43,5 +43,6 @@
   "memory_draft_updates": 9,
   "adjudicated": 0,
   "training_started": false,
-  "prior_overlap_removed": 6
+  "prior_overlap_removed": 6,
+  "event_drafts": 6
 }

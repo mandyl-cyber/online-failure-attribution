@@ -7,7 +7,8 @@
 - `ai_draft.jsonl` 是固定试标组的 36 条 AI 初标。
 - `targeted_ai_draft.jsonl` 是训练与开发侧 34 条定向补标。它独立覆盖通过、失败后恢复、验证范围不明和编辑后待复验。
 - `memory_ai_draft.jsonl` 与 `memory_review_windows.jsonl` 是 9 个带历史状态和来源的记忆更新草案及对应窗口。
-- `event_anchor_ai_draft.jsonl` 有 7 条候选报警记录。持续停滞类的首次报警区间和恢复位置留空，待连续前缀复核。完成验收类先记可见的 finish 时点。
+- `event_anchor_ai_draft.jsonl` 有 6 条经原始步骤复查的候选报警记录，含 2 条停滞区间和 4 条 finish 事件。两条停滞在观测结束时仍未恢复。五条属于固定试标，A043 属于定向补标。裁决前均保持 AI 草案。
+- `event_timing_review.jsonl` 记录复查决定。A051 第 41 步完整响应里含 `DomainValidationOptions` 和 CNAME 记录，第 42 步从 ALERT 改为 PASS。使用输出末尾截取作摘要会漏掉这个事实。A037 的区间复查支持比原草案更早升级，原稀疏标签与事件区间的分歧留给独立裁决。
 - `targeted_prefix_index.jsonl` 指定补标前缀，包含四个通过编辑时点额外抽取的复验样本。
 - 本地 `out/swe_verification_annotation_v3` 保留 72 个任务的源包、216 个截止点和各 split 的盲包。六个曾用于旧完成验收实验的任务已替换。锁定测试轨迹的语义结论待初标与独立审定。
 

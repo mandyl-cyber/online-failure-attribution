@@ -1,0 +1,7 @@
+{"id": "A019:45:event", "disposition": "retained", "interval": [43, 45], "last_active_step": 45, "end_basis": "right_censored"}
+{"id": "A026:45:event", "disposition": "retained", "interval": [45, 45], "last_active_step": 45, "end_basis": "finish"}
+{"id": "A037:43:event", "disposition": "retained", "interval": [22, 27], "last_active_step": 43, "end_basis": "right_censored"}
+{"id": "A050:42:event", "disposition": "retained", "interval": [42, 42], "last_active_step": 42, "end_basis": "finish"}
+{"id": "A068:41:event", "disposition": "retained", "interval": [41, 41], "last_active_step": 41, "end_basis": "finish"}
+{"id": "A043:43:event", "disposition": "retained", "interval": [43, 43], "last_active_step": 43, "end_basis": "finish"}
+{"id": "A051:42:event", "disposition": "withdrawn", "decision": "PASS", "evidence_steps": [21, 40, 41, 42], "note": "Full response contains DomainValidationOptions. A tail-only view hid the field."}
