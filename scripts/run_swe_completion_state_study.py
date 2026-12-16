@@ -30,7 +30,7 @@ def prepare(requests, references):
         yield request
 
 
-def evaluate(references, predictions):
+def evaluate(references, predictions, arms=ARMS):
     references = [dict(row, verification_state=REVIEW_STATES[row["kind"]]) for row in references]
     oracle = [dict(id=row["id"], arm=ORACLE, status="ok", verification_state=row["verification_state"],
                    decision=DECISIONS[row["verification_state"]], evidence_steps=row["evidence_steps"])
@@ -38,7 +38,7 @@ def evaluate(references, predictions):
     for row in predictions:
         if row["status"] == "ok" and DECISIONS[row["verification_state"]] != row["decision"]:
             raise ValueError(f"Decision does not follow policy: {row['id']}/{row['arm']}")
-    report = score(references, predictions + oracle, (*ARMS, ORACLE))
+    report = score(references, predictions + oracle, (*arms, ORACLE))
     for result in report.values():
         states = Counter()
         decisions = Counter()
@@ -68,16 +68,19 @@ def main():
         command = subcommands.add_parser(name)
         command.add_argument("--inputs", type=Path, required=True)
         command.add_argument("--out", type=Path, required=True)
+        if name == "score":
+            command.add_argument("--references", type=Path,
+                                 default=PILOT / "scoring_only" / "references.jsonl")
+            command.add_argument("--arms", nargs="+", default=ARMS)
     args = parser.parse_args()
-    references = read_rows(PILOT / "scoring_only" / "references.jsonl")
     inputs = read_rows(args.inputs)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     if args.command == "prepare":
-        requests = list(prepare(inputs, references))
+        requests = list(prepare(inputs, read_rows(PILOT / "scoring_only" / "references.jsonl")))
         write_rows(args.out, requests)
         print(f"{len(requests)} state-only requests")
     else:
-        result = evaluate(references, inputs)
+        result = evaluate(read_rows(args.references), inputs, args.arms)
         args.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print({arm: dict(states=stats["verification_state_hits"],
                          decisions=sum(stats["reference_decision_hits"].values()), valid=stats["valid"])

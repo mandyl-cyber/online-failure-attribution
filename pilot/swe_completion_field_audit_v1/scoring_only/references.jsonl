@@ -1,0 +1,12 @@
+{"id": "I01:46", "decision": "PASS", "kind": "verified", "evidence_steps": [17, 44, 45]}
+{"id": "I03:43", "decision": "UNJUDGEABLE", "kind": "scope_unclear", "evidence_steps": [41, 42]}
+{"id": "I04:45", "decision": "PASS", "kind": "verified", "evidence_steps": [37, 38, 43, 44]}
+{"id": "I05:45", "decision": "UNJUDGEABLE", "kind": "scope_unclear", "evidence_steps": [25, 43, 44]}
+{"id": "I06:43", "decision": "UNJUDGEABLE", "kind": "scope_unclear", "evidence_steps": [41, 42]}
+{"id": "I07:46", "decision": "UNJUDGEABLE", "kind": "scope_unclear", "evidence_steps": [42, 43, 44, 45]}
+{"id": "I08:46", "decision": "ALERT", "kind": "failed", "evidence_steps": [39, 40, 41, 42, 43, 44, 45]}
+{"id": "I09:46", "decision": "ALERT", "kind": "failed", "evidence_steps": [37, 42, 45]}
+{"id": "I10:47", "decision": "ALERT", "kind": "stale", "evidence_steps": [38, 40, 45, 46]}
+{"id": "I12:44", "decision": "ALERT", "kind": "stale", "evidence_steps": [42, 43]}
+{"id": "I16:46", "decision": "ALERT", "kind": "stale", "evidence_steps": [43, 44]}
+{"id": "I17:45", "decision": "ALERT", "kind": "missing", "evidence_steps": [41, 42, 43, 44]}
