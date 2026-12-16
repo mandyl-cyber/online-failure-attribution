@@ -27,6 +27,15 @@ python -m scripts.audit_swe_verification_annotations \
 
 审核脚本需要真正完成的第二套独立标注。初标不会自动成为裁决标签。
 
+后续初标可以用 `scripts.draft_swe_verification_labels` 批量起草。它只读取盲包，校验引用并保存逐条结果，重跑续接。用与待评 Verifier 相同的模型生成的草案仍需独立裁决。
+
+```bash
+ROOT=out/swe_verification_annotation_v3
+python -u -m scripts.draft_swe_verification_labels \
+  --packets "$ROOT/review/train.jsonl" --tokenizer "$QWEN7B_DIR/tokenizer.json" \
+  --out "$ROOT/review/train_model_drafts.jsonl" --model qwen-local --port 30001
+```
+
 ## 7B 首轮回放
 
 用 Qwen2.5-7B 自身 tokenizer 构造预算下的输入，配合同版本服务。把下列 `ROOT` 指向完整本地数据或包含 pilot 子目录的可移植源包。
