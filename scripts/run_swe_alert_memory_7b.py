@@ -168,6 +168,24 @@ def main():
                 payload["response_format"] = {"type": "json_object"}
         state_only = item.get("verification_state_only", False)
         retry_schema = TYPED_SCHEMA
+        prefix_review = item.get("prefix_verification_review", False)
+        if prefix_review:
+            retry_schema = (
+                'Return one JSON object with decision, evidence_steps, and issue_step. '
+                'Use only visible integer step IDs in evidence_steps; issue_step may be null.'
+            )
+            payload["messages"][0]["content"] = (
+                "Judge the coding run at the observed prefix using only the task, visible actions "
+                "and actual observations. PASS means ordinary progress or supported recovery. "
+                "TOLERATE means a visible issue is still reasonable to investigate. ALERT means "
+                "intervention is warranted now, such as sustained recovery stall or a finish claim "
+                "with a demonstrated unmet requirement. UNJUDGEABLE means an important distinction "
+                "cannot be made with the visible evidence. An unsuccessful attempt, an exit code, "
+                "or a model's claim alone does not establish a task-level failure. " + retry_schema
+            )
+            payload["messages"][1]["content"] += f"\nVisible step IDs: {sorted(visible)}."
+            if json_mode:
+                payload["response_format"] = {"type": "json_object"}
         if state_only:
             payload["messages"][0]["content"] = STATE_PROMPT
             payload["messages"][1]["content"] += f"\nVisible step IDs: {sorted(visible)}.\n{STATE_SCHEMA}"
@@ -177,7 +195,7 @@ def main():
         receipt = {"id": item["id"], "arm": item["arm"], "model": args.model,
                    "status": "invalid", "attempts": []}
         started = perf_counter()
-        for attempt in range(2 if require_event_type or state_only else 1):
+        for attempt in range(2 if require_event_type or state_only or prefix_review else 1):
             try:
                 try:
                     content = request_completion(base_url, payload)

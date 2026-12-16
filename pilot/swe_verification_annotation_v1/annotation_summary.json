@@ -1,0 +1,47 @@
+{
+  "cohort": {
+    "train": 28,
+    "development": 12,
+    "locked_test": 20,
+    "pilot": 12
+  },
+  "prefixes": {
+    "train": 84,
+    "development": 36,
+    "locked_test": 60,
+    "pilot": 36
+  },
+  "pilot": {
+    "n": 36,
+    "decisions": {
+      "PASS": 4,
+      "TOLERATE": 26,
+      "ALERT": 5,
+      "UNJUDGEABLE": 1
+    },
+    "states": {
+      "UNRESOLVED": 15,
+      "FAILED": 19,
+      "VERIFIED": 2
+    }
+  },
+  "targeted": {
+    "n": 34,
+    "decisions": {
+      "TOLERATE": 23,
+      "PASS": 6,
+      "UNJUDGEABLE": 3,
+      "ALERT": 2
+    },
+    "states": {
+      "FAILED": 13,
+      "VERIFIED": 6,
+      "UNRESOLVED": 11,
+      "RECHECK_REQUIRED": 4
+    }
+  },
+  "memory_draft_updates": 9,
+  "adjudicated": 0,
+  "training_started": false,
+  "prior_overlap_removed": 6
+}
