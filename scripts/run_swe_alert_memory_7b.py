@@ -8,6 +8,7 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 from scripts.run_swe_alert_memory_pilot import ROOT, rows, write_rows
+from scripts.swe_completion_evidence_state import STATE_PROMPT, STATE_SCHEMA, parse_state
 
 EVENT_TYPES = {"recovery_stall", "verification_stall", "environment_stall",
                "completion_verification_gap", "expanded_check_stall", "other"}
@@ -165,10 +166,18 @@ def main():
                 f"\nVisible step IDs: {sorted(visible)}.\n{TYPED_SCHEMA}")
             if json_mode:
                 payload["response_format"] = {"type": "json_object"}
+        state_only = item.get("verification_state_only", False)
+        retry_schema = TYPED_SCHEMA
+        if state_only:
+            payload["messages"][0]["content"] = STATE_PROMPT
+            payload["messages"][1]["content"] += f"\nVisible step IDs: {sorted(visible)}.\n{STATE_SCHEMA}"
+            if json_mode:
+                payload["response_format"] = {"type": "json_object"}
+            retry_schema = STATE_SCHEMA
         receipt = {"id": item["id"], "arm": item["arm"], "model": args.model,
                    "status": "invalid", "attempts": []}
         started = perf_counter()
-        for attempt in range(2 if require_event_type else 1):
+        for attempt in range(2 if require_event_type or state_only else 1):
             try:
                 try:
                     content = request_completion(base_url, payload)
@@ -189,13 +198,18 @@ def main():
                                f"Fix the server and rerun to resume from {args.out}.\n")
             receipt["raw_response"] = content
             try:
-                receipt.update(decode_result(content, visible, require_event_type,
-                                             allow_partial_evidence=require_event_type and attempt == 1,
-                                             allow_unjudgeable=item.get("allow_unjudgeable", False)),
-                               status="ok")
+                if state_only:
+                    parsed = parse_state(content, visible)
+                else:
+                    parsed = decode_result(
+                        content, visible, require_event_type,
+                        allow_partial_evidence=require_event_type and attempt == 1,
+                        allow_unjudgeable=item.get("allow_unjudgeable", False),
+                    )
+                receipt.update(parsed, status="ok")
             except ValueError as error:
                 receipt["attempts"].append(dict(status="invalid", reason=str(error), raw_response=content))
-                payload["messages"][1]["content"] += f"\nFormatting correction: {error}. {TYPED_SCHEMA}"
+                payload["messages"][1]["content"] += f"\nFormatting correction: {error}. {retry_schema}"
             else:
                 receipt["attempts"].append(dict(status="ok"))
                 break
