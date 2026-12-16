@@ -9,8 +9,8 @@ ARMS = ("outer_only", "nested_results")
 REFERENCES = Path("pilot/swe_auto_coverage_transfer_v2/reference_endings.jsonl")
 
 
-def score(references, predictions):
-    expected = {(ref["id"], arm) for ref in references for arm in ARMS}
+def score(references, predictions, arms=ARMS):
+    expected = {(ref["id"], arm) for ref in references for arm in arms}
     valid = {}
     for row in predictions:
         key = row["id"], row["arm"]
@@ -29,12 +29,18 @@ def score(references, predictions):
                 ref["decision"] == "ALERT" and valid.get((ref["id"], arm), {}).get("decision") == "ALERT"
                 for ref in references
             ),
+            "reference_decision_hits": {
+                label: sum(ref["decision"] == label and
+                           valid.get((ref["id"], arm), {}).get("decision") == label
+                           for ref in references)
+                for label in sorted({ref["decision"] for ref in references})
+            },
             "cases": [
                 {"reference": ref, "prediction": valid.get((ref["id"], arm))}
                 for ref in references
             ],
         }
-        for arm in ARMS
+        for arm in arms
     }
 
 
@@ -42,8 +48,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--predictions", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--references", type=Path, default=REFERENCES)
+    parser.add_argument("--arms", nargs="+", default=ARMS)
     args = parser.parse_args()
-    report = score(read_rows(REFERENCES), read_rows(args.predictions))
+    report = score(read_rows(args.references), read_rows(args.predictions), args.arms)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 

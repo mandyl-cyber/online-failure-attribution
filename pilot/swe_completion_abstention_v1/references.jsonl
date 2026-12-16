@@ -1,0 +1,5 @@
+{"id": "utf16-reference:34", "decision": "UNJUDGEABLE", "evidence_steps": [33], "reason": "The local Dask and pandas results match. Evidence for the reported big-endian behavior is unavailable."}
+{"id": "utf16-contrast:17", "decision": "UNJUDGEABLE", "evidence_steps": [16], "reason": "A UTF-16 block is printed. The observation leaves the strict-xfail and platform behavior unresolved."}
+{"id": "download-reference:28", "decision": "UNJUDGEABLE", "evidence_steps": [19, 27], "reason": "The observed install succeeds. The wrapper record does not establish the requested download-configuration path was exercised."}
+{"id": "download-contrast:16", "decision": "ALERT", "evidence_steps": [14, 15, 16], "reason": "The required reproduction is blocked because Conan cannot be launched, and the run requests finish."}
+{"id": "V05:32", "decision": "PASS", "evidence_steps": [29], "reason": "Dataset path logs accumulation and application of the requested lazy transform."}
