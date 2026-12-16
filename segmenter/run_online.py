@@ -254,6 +254,17 @@ def cmd_follow(a) -> None:
         raise ValueError('Durable follow requires --out')
     def model_hash(path):
         return hashlib.sha256(Path(path).read_bytes()).hexdigest() if path else None
+    contract_path = getattr(a, 'verification_contract', None)
+    verification = None
+    verification_config = {}
+    if contract_path:
+        from .verification_ledger import Requirement, VerificationLedger
+        content = Path(contract_path).read_bytes()
+        raw = json.loads(content)
+        verification = VerificationLedger(Requirement.from_dict(row) for row in raw["requirements"])
+        if not verification.requirements:
+            raise ValueError('Verification contract has no requirements')
+        verification_config['verification_contract'] = hashlib.sha256(content).hexdigest()
     journal = None
     if a.out:
         root = Path(a.out)
@@ -262,7 +273,7 @@ def cmd_follow(a) -> None:
         journal = DurableInput(root / 'input_journal', dict(version=1,
             source=str(Path(a.path).resolve()), rules=rules.raw, base=a.base,
             mode=a.mode, input_mode=getattr(a, 'input_mode', 'live'), task=explicit_task, boundary=model_hash(a.boundary_model),
-            purpose=model_hash(a.purpose_model)), rules, a.base)
+            purpose=model_hash(a.purpose_model), **verification_config), rules, a.base)
         status_file = root / 'follow_status.json'
         if status_file.exists() and json.loads(status_file.read_text(encoding='utf-8')).get('status') == 'finished':
             print('Session already finalized; use a new --out for a new session', file=sys.stderr)
@@ -270,15 +281,27 @@ def cmd_follow(a) -> None:
     ad = journal.adapter if journal else OpenHandsStreamAdapter(rules, base=a.base)
     seg = OnlineSegmenter(rules, a.out, [a.mode] if a.mode else None,
                           a.boundary_model,a.purpose_model,explicit_task)
+    if verification is not None:
+        seg._fh['verification_shadow'] = (Path(a.out) / 'verification_shadow.jsonl').open('w', encoding='utf-8')
     done = False
     status = 'paused'
     error = None
+    previous_verification = None
+
     def consume(st, display=True):
+        nonlocal previous_verification
         if not explicit_task:
             seg.task=ad.task
         row = seg.feed(st)
         if journal:
             journal.timeline.published(st.idx, recovery=not display)
+        if verification is not None:
+            verification.feed_openhands(st)
+            current = verification.records()
+            if current != previous_verification or st.tool == 'finish':
+                seg._append('verification_shadow', dict(
+                    step=st.idx, terminal=st.tool == 'finish', requirements=current))
+                previous_verification = current
         if display:
             print(_fmt_row(st, row), flush=True)
         return st.tool == 'finish'
@@ -365,6 +388,7 @@ def main(argv=None) -> None:
     p.add_argument("--poll", type=float, default=0.5)
     p.add_argument("--finalize", action="store_true", help="Explicitly end an exhausted source; idle/Ctrl+C otherwise pause")
     p.add_argument('--input-mode', choices=['live', 'replay'], default='live')
+    p.add_argument('--verification-contract', help='Optional verification contract JSON for a shadow ledger')
     p.add_argument("--idle", type=float, default=600.0, help="这么多秒没有新事件就结束")
     common(p); p.set_defaults(fn=cmd_follow)
 

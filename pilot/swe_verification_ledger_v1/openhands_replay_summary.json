@@ -1,0 +1,30 @@
+[
+  {
+    "case": "stable_unique",
+    "terminal": false,
+    "status": "VERIFIED",
+    "rows": 3,
+    "final_check_step": 7
+  },
+  {
+    "case": "bounded_chunks",
+    "terminal": true,
+    "status": "UNRESOLVED",
+    "rows": 3,
+    "final_check_step": null
+  },
+  {
+    "case": "config_overrides",
+    "terminal": true,
+    "status": "VERIFIED",
+    "rows": 10,
+    "final_check_step": 14
+  },
+  {
+    "case": "prefix_totals",
+    "terminal": false,
+    "status": "FAILED",
+    "rows": 11,
+    "final_check_step": 20
+  }
+]
