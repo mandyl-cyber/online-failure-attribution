@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+from time import perf_counter
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
@@ -154,6 +155,7 @@ def main():
                 payload["response_format"] = {"type": "json_object"}
         receipt = {"id": item["id"], "arm": item["arm"], "model": args.model,
                    "status": "invalid", "attempts": []}
+        started = perf_counter()
         for attempt in range(2 if require_event_type else 1):
             try:
                 try:
@@ -185,6 +187,7 @@ def main():
             else:
                 receipt["attempts"].append(dict(status="ok"))
                 break
+        receipt["request_elapsed_ms"] = round((perf_counter() - started) * 1000, 2)
         completed.append(receipt)
         write_rows(args.out, completed)
         details = receipt["attempts"][-1].get("reason", receipt.get("evidence_status", ""))

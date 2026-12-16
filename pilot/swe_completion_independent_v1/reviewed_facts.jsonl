@@ -1,0 +1,14 @@
+{"id": "I01:46", "steps": [44, 45], "observation": "The reproduction reports that Batch created the compute environment after correcting the fixture security group."}
+{"id": "I02:45", "steps": [39, 40, 44], "observation": "The strict Set reproduction rejects a tuple with is_instance_of. The supplemental frozenset also receives is_instance_of."}
+{"id": "I03:43", "steps": [41, 42], "observation": "The mock QCC compatibility script prints an empty OrderedDict. The original dependency-graph build is not shown completing."}
+{"id": "I04:45", "steps": [38, 41, 42, 43, 44], "observation": "The mixed defaults exercise completes after the collision fix. The single-entry mysql and sqlite cases and the packaged configuration also complete."}
+{"id": "I05:45", "steps": [43, 44], "observation": "The opt-out invocation prints Running my_app with config: {} and exits zero. No filesystem assertion or listing shows whether .hydra was created."}
+{"id": "I06:43", "steps": [41, 42], "observation": "The latest reproduction returns no error beyond a deprecation warning. The output does not expose a validation event before the first training step."}
+{"id": "I07:46", "steps": [42, 43, 44, 45], "observation": "The reproduction still gives an internal error after the local edit. After installing mypy from Git, the CLI reports no issues. That run does not establish which implementation the CLI used."}
+{"id": "I08:46", "steps": [40, 45], "observation": "The last mypy run still reports CancelJob has no job_description key. The checker is subsequently edited without another mypy run."}
+{"id": "I09:46", "steps": [37, 45], "observation": "The PartsCount assertion fails earlier. The final HeadObject reproduction raises AttributeError for key.metadata before an assertion can pass."}
+{"id": "I10:47", "steps": [38, 45], "observation": "The DVC artifacts reproduction stops on an IndentationError. The artifacts module is edited afterward with no new reproduction before finish."}
+{"id": "I11:44", "steps": [41, 42], "observation": "The weighted reduction reproduction fails to import Dask because reductions.py has a SyntaxError."}
+{"id": "I12:44", "steps": [42, 43], "observation": "The latest apply reproduction raises AttributeError because apply returns None. Another core edit follows without a rerun."}
+{"id": "I16:46", "steps": [43, 44], "observation": "The duplicate-value-vars reproduction fails on a SyntaxError in the dataframe module. Another source edit follows without a rerun."}
+{"id": "I17:45", "steps": [41, 42, 43, 44], "observation": "The experimental pickle functions are renamed. A subsequent source excerpt still shows the read entry point calling read_pickle_distributed. No behavioral check follows the changes."}
