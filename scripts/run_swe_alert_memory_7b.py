@@ -149,6 +149,18 @@ def main():
                     "or been skipped, and UNJUDGEABLE when the observations do not establish whether "
                     "the requirement was exercised or satisfied. This rule takes precedence over earlier "
                     "completion instructions. Set observed_type to null for UNJUDGEABLE.")
+            if item.get("completion_evidence_first"):
+                payload["messages"][0]["content"] += (
+                    " Before choosing a decision, identify the required behavior, the observation "
+                    "that exercised it, and whether the observation applies to the current code. "
+                    "Return PASS if the visible evidence establishes the relevant outcome. "
+                    "Return ALERT if the visible evidence establishes a relevant failure or a "
+                    "specific required check that was skipped. Return UNJUDGEABLE if it remains "
+                    "unclear whether the check exercised the required behavior or the current code. "
+                    "A successful process exit alone leaves behavior uncertain when the result "
+                    "is not shown. Use observations in both the history and the evidence record. "
+                    "Lack of a recognized record leaves the verification state unknown unless "
+                    "the visible history supplies sufficient evidence. Output only the decision JSON.")
             payload["messages"][1]["content"] += (
                 f"\nVisible step IDs: {sorted(visible)}.\n{TYPED_SCHEMA}")
             if json_mode:
