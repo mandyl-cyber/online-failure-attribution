@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 
 from scripts.build_swe_verification_blind import read_rows, write_rows
-from scripts.run_swe_live_memory_pilot import ARMS
+from scripts.run_swe_live_memory_pilot import ARMS, SELECTIVE
 
 
 def percentiles(values):
@@ -30,7 +30,8 @@ def report(rows, references=()):
     if len(gold) != len(references) or not gold.keys() <= planned or any(
             row["review_status"] != "adjudicated" for row in references):
         raise ValueError("Expected unique adjudicated references for observed checkpoints")
-    for arm in ARMS:
+    names = (*ARMS, SELECTIVE) if any(r.get("arm") == SELECTIVE for r in rows) else ARMS
+    for arm in names:
         calls = [row for row in rows if row["kind"] == "call" and row["arm"] == arm]
         decisions = [row for row in rows if row["kind"] == "decision" and row["arm"] == arm]
         phases = {}
@@ -58,13 +59,16 @@ def report(rows, references=()):
             arms[arm]["checkpoint_confusion"] = [
                 dict(reference=label, prediction=pred, count=n) for (label, pred), n in sorted(counts.items())]
     seals = {row["step"]: row["at"] for row in rows if row["kind"] == "seal"}
-    for arm in ARMS[1:]:
+    for arm in names[1:]:
         publications = [row for row in rows if row["kind"] == "publication" and row["arm"] == arm]
         arms[arm]["seal_to_publication_ms"] = percentiles(
             (row["at"] - seals[row["step"]]) * 1000 for row in publications)
         arms[arm]["published_windows"] = len(publications)
         arms[arm]["failed_publications"] = sum(row["kind"] == "publication_failed" and row["arm"] == arm
                                                for row in rows)
+        skipped = sum(row["kind"] == "structure_skipped" and row["arm"] == arm for row in rows)
+        if arm == SELECTIVE:
+            arms[arm]["skipped_windows"] = skipped
     return dict(checkpoints=len(packets), seals=len(seals), arms=arms), packets
 
 

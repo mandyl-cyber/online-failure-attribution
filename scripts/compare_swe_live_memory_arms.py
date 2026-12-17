@@ -5,13 +5,14 @@ from pathlib import Path
 
 from scripts.build_swe_verification_blind import read_rows, write_rows
 from scripts.report_swe_live_memory_pilot import report
-from scripts.run_swe_live_memory_pilot import ARMS
+from scripts.run_swe_live_memory_pilot import ARMS, SELECTIVE
 
 
 def compare(inputs, references=()):
     results, decisions = {}, {}
     common = None
-    for arm, rows in zip(ARMS, inputs, strict=True):
+    arms = (*ARMS, SELECTIVE) if len(inputs) == 4 else ARMS
+    for arm, rows in zip(arms, inputs, strict=True):
         if {r["arm"] for r in rows if r["kind"] == "call"} != {arm}:
             raise ValueError(f"Expected one isolated {arm} run")
         trace = [(r["task"], r["record"]) for r in rows if r["kind"] == "observed_step"]
@@ -36,7 +37,7 @@ def compare(inputs, references=()):
                 entry[field] - baseline[field] for field in ("total_prompt_tokens", "total_completion_tokens"))
     disagreements = []
     for step, terminal, triggers in common[1]:
-        verdicts = {arm: decisions[arm].get(step, "MISSING") for arm in ARMS}
+        verdicts = {arm: decisions[arm].get(step, "MISSING") for arm in arms}
         if len(set(verdicts.values())) > 1:
             disagreements.append(dict(step=step, terminal=terminal, triggers=triggers, decisions=verdicts))
     return dict(checkpoints=len(common[1]), adjudicated_checkpoints=len(references),
@@ -47,15 +48,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arm in ARMS:
         parser.add_argument("--" + arm.replace("_", "-"), type=Path, required=True)
+    parser.add_argument("--selective-memory", type=Path)
     parser.add_argument("--refs", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    result, packets = compare([read_rows(getattr(args, arm)) for arm in ARMS],
+    arms = (*ARMS, SELECTIVE) if args.selective_memory else ARMS
+    result, packets = compare([read_rows(getattr(args, arm)) for arm in arms],
                               read_rows(args.refs) if args.refs else ())
     args.out.mkdir(parents=True, exist_ok=True)
     write_rows(args.out / "blind_checkpoints.jsonl", packets)
     (args.out / "comparison.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    print(f"Compared {result['checkpoints']} matched checkpoints across {len(ARMS)} isolated runs.")
+    print(f"Compared {result['checkpoints']} matched checkpoints across {len(arms)} isolated runs.")
 
 
 if __name__ == "__main__":

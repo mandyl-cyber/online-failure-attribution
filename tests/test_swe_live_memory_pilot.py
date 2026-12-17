@@ -5,12 +5,30 @@ import unittest
 
 from tokenizers import Tokenizer
 
-from scripts.run_swe_live_memory_pilot import ARMS, Shadow
+from scripts.run_swe_live_memory_pilot import ARMS, SELECTIVE, Shadow
 from scripts.run_swe_prompt_memory import update
 from segmenter.schema import Step
 
 
 class LiveMemoryPilotTests(unittest.TestCase):
+    def test_selective_skips_read_and_repeated_check_windows(self):
+        tokenizer = Tokenizer.from_file("vendor/encoder_models/modernbert/tokenizer.json")
+        rows = []
+
+        def complete(messages, limit):
+            if limit == 640:
+                return '{"entries":[]}', {}
+            return '{"decision":"PASS","evidence_steps":[],"issue_step":null}', {}
+
+        shadow = Shadow(tokenizer, complete, rows.append, step_limit=1, arms=(SELECTIVE,))
+        try:
+            shadow.feed(Step(1, tool="read", observation="source"), "Repair")
+            shadow.feed(Step(2, tool="run", action="pytest", observation="failed"), "Repair")
+            shadow.feed(Step(3, tool="run", action="pytest", observation="failed"), "Repair")
+        finally:
+            shadow.close()
+        self.assertEqual([r["step"] for r in rows if r["kind"] == "structure_skipped"], [1, 3])
+        self.assertEqual([r["step"] for r in rows if r["kind"] == "publication"], [2])
     def test_missing_key_repairs_new_fact_without_relaxing_citations(self):
         tokenizer = Tokenizer.from_file("vendor/encoder_models/modernbert/tokenizer.json")
         fact = dict(kind="observed_check", scope="parser", observation="Observed an error.", source_steps=[1])

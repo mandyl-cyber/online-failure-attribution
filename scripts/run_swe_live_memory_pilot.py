@@ -16,10 +16,14 @@ from scripts.prepare_swe_verification_annotation import CHECK
 from scripts.prepare_swe_verification_replay import clip_step, history_for, tokens
 from scripts.run_swe_alert_memory_7b import decode_result
 from scripts.run_swe_prompt_memory import update
-from segmenter.adapters.openhands import OpenHandsStreamAdapter
+from segmenter.adapters.openhands import OpenHandsStreamAdapter, build_step
+from segmenter.rules import default_rules
 from segmenter.run_online import _iter_live_events
+from segmenter.schema import ToolClass
 
 ARMS = ("recent_raw", "ordinary_summary", "taxonomy_memory")
+SELECTIVE = "selective_memory"
+ALL_ARMS = (*ARMS, SELECTIVE)
 VERIFIER = (
     "Assess only this observed coding prefix. PASS means ordinary progress or verified recovery. "
     "TOLERATE means an observed issue still warrants ordinary exploration. ALERT means "
@@ -43,8 +47,9 @@ class Shadow:
         self.history_budget, self.memory_budget = history_budget, memory_budget
         self.arms = tuple(arms)
         self.window, self.recent = [], deque(maxlen=history_budget)
-        self.memory = {name: (None, "", ()) for name in ARMS[1:]}
-        self.records = []
+        self.memory = {name: (None, "", ()) for name in self.arms if name != "recent_raw"}
+        self.records = {name: [] for name in (ARMS[2], SELECTIVE)}
+        self.window_changes, self.last_checks = set(), {}
         self.revision = None
         self.jobs, self.sequence, self.lock = PriorityQueue(), 0, Lock()
         self.checkpoints = 0
@@ -87,15 +92,20 @@ class Shadow:
                   usage=usage, **metadata)
         return output
 
-    def structure(self, task, window, cutoff, previous, queued):
+    def structure(self, task, window, cutoff, previous, queued, changes):
         for arm in self.arms:
             if arm == "recent_raw":
                 continue
+            if arm == SELECTIVE and not changes:
+                self.emit(kind="structure_skipped", arm=arm, step=cutoff,
+                          reason="no_new_check_or_state_change")
+                continue
             old_cutoff, old_text, old_refs = self.memory[arm]
-            prior = self.records if arm == "taxonomy_memory" else dict(summary=old_text, source_steps=old_refs)
+            structured = arm in self.records
+            prior = self.records[arm] if structured else dict(summary=old_text, source_steps=old_refs)
             data = dict(task=task, previous_memory=prior, new_steps=window,
                         memory_token_budget=self.memory_budget)
-            system = MEMORY_PROMPT if arm == "taxonomy_memory" else SUMMARY
+            system = MEMORY_PROMPT if structured else SUMMARY
             for attempt in (1, 2):
                 output = self.call("structure", arm, cutoff, queued if attempt == 1 else time.monotonic(),
                                    system, data, attempt=attempt)
@@ -103,7 +113,7 @@ class Shadow:
                     self.emit(kind="publication_failed", arm=arm, step=cutoff, error="Model request failed")
                     break
                 try:
-                    if arm == "taxonomy_memory":
+                    if structured:
                         _, records, evicted = update(prior, output, previous, cutoff, self.tokenizer,
                                                      self.memory_budget)
                         text = json.dumps(records, ensure_ascii=False)
@@ -125,8 +135,8 @@ class Shadow:
                     data["format_correction"] = str(error)
                     system += " Correct the noted schema or citation error and regenerate the full JSON."
                     continue
-                if arm == "taxonomy_memory":
-                    self.records = records
+                if structured:
+                    self.records[arm] = records
                 with self.lock:
                     self.memory[arm] = (cutoff, text, tuple(refs))
                     self.sink(dict(kind="publication", arm=arm, step=cutoff, at=time.monotonic(),
@@ -184,12 +194,25 @@ class Shadow:
             overflow = False
         self.window.append(row)
         terminal = step.tool == "finish"
+        check = step.tool == "run" and (step.attrs.get("verify_kind") or CHECK.match(step.action.strip()))
+        if check and step.observation:
+            result = re.sub(r"\r", "", step.observation).split("[Python Interpreter:", 1)[0].strip()
+            signature = (step.exit_code, result)
+            if self.last_checks.get(step.action) != signature:
+                self.window_changes.add("changed_verification")
+            self.last_checks[step.action] = signature
+        if step.tool_class in ToolClass.STATE and step.observation and not step.attrs.get("error_observation"):
+            edit = step.tool_class == ToolClass.EDIT
+            if (edit and re.search(r"has been edited|created successfully|undone successfully", step.observation, re.I)
+                    or not edit and step.exit_code == 0):
+                self.window_changes.add("observed_state_change")
+                self.last_checks.clear()
         sealed = terminal or len(self.window) >= self.step_limit or len(tokens(
             self.tokenizer, "\n".join(item["text"] for item in self.window))) >= self.window_budget
         trigger = []
         if overflow or sealed:
             trigger.append("seal")
-        if step.tool == "run" and (step.attrs.get("verify_kind") or CHECK.match(step.action.strip())):
+        if check:
             trigger.append("check_observation")
         if terminal:
             trigger.append("finish")
@@ -205,10 +228,12 @@ class Shadow:
     def seal(self, task, at, reason):
         cutoff = self.window[-1]["step_id"]
         previous = self.revision if self.revision is not None else self.window[0]["step_id"] - 1
-        self.emit(kind="seal", step=cutoff, at=at, reason=reason)
+        self.emit(kind="seal", step=cutoff, at=at, reason=reason, evidence_changes=sorted(self.window_changes))
         if any(arm != "recent_raw" for arm in self.arms):
-            self.enqueue(1, self.structure, task, self.window, cutoff, previous, at)
+            self.enqueue(1, self.structure, task, self.window, cutoff, previous, at,
+                         frozenset(self.window_changes))
         self.window, self.revision = [], cutoff
+        self.window_changes.clear()
 
     def close(self):
         self.jobs.join()
@@ -225,7 +250,9 @@ def main():
     parser.add_argument("--port", type=int, default=30001)
     parser.add_argument("--poll", type=float, default=0.05)
     parser.add_argument("--idle", type=float, default=600)
-    parser.add_argument("--arm", choices=ARMS, help="Run one arm in isolation")
+    parser.add_argument("--arm", choices=ALL_ARMS, help="Run one arm in isolation")
+    parser.add_argument("--normalized-task", type=Path,
+                        help="Read normalized SWE steps JSONL with this task.json for offline replay")
     parser.add_argument("--replay-step-delay", type=float, default=0,
                         help="Pause after each complete step when replaying an existing log")
     args = parser.parse_args()
@@ -290,9 +317,18 @@ def main():
         monitor.start()
         terminal = False
         try:
-            for event in _iter_live_events(events, args.poll, args.idle):
-                for step in adapter.feed(event):
-                    shadow.feed(step, adapter.task)
+            if args.normalized_task:
+                task = json.loads(args.normalized_task.read_text(encoding="utf-8"))["instruction"]
+                batches = ((task, [step]) for step in normalized_steps(events))
+            else:
+                def native_batches():
+                    for event in _iter_live_events(events, args.poll, args.idle):
+                        steps = adapter.feed(event)
+                        yield adapter.task, steps
+                batches = native_batches()
+            for task, steps in batches:
+                for step in steps:
+                    shadow.feed(step, task)
                     terminal = step.tool == "finish"
                     if terminal:
                         break
@@ -307,6 +343,19 @@ def main():
             finally:
                 stopped.set()
                 monitor.join()
+
+
+def normalized_steps(path):
+    rules = default_rules()
+    tools = {"execute_bash": "run", "str_replace_editor": "edit"}
+    with path.open(encoding="utf-8") as stream:
+        for line in stream:
+            row = json.loads(line)
+            kind = tools.get(row["tool"], row["tool"])
+            args = dict(row["arguments"] or {}, thought=row.get("thought") or "")
+            action = dict(action=kind, args=args, source="agent")
+            observation = dict(observation=kind, content=row["observation"] or "")
+            yield build_step(action, observation, row["step_id"], rules)
 
 
 if __name__ == "__main__":
