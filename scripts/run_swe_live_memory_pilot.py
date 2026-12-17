@@ -159,7 +159,7 @@ class Shadow:
                     result = decode_result(json.dumps(decoded), visible, False, allow_unjudgeable=True)
                 self.emit(kind="decision", arm=arm, step=cutoff, at=time.monotonic(),
                           available_at=queued, status="ok", memory_version=version,
-                          issue_step_status=issue_error or "valid_or_null", **result)
+                          issue_step_status=issue_error or "valid_or_null", memory_sources=len(refs), **result)
             except ValueError as error:
                 self.emit(kind="decision", arm=arm, step=cutoff, at=time.monotonic(),
                           available_at=queued, status="invalid", memory_version=version, error=str(error))

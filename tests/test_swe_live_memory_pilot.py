@@ -40,6 +40,7 @@ class LiveMemoryPilotTests(unittest.TestCase):
         decisions = {row["arm"]: row for row in rows if row["kind"] == "decision" and row["step"] == 2}
         for arm in ARMS[1:]:
             self.assertEqual(decisions[arm]["memory_version"], 1)
+            self.assertEqual(decisions[arm]["memory_sources"], 1)
             self.assertEqual(decisions[arm]["status"], "ok")
 
     def test_check_freezes_memory_while_structurer_is_in_flight(self):

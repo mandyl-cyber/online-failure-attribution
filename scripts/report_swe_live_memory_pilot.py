@@ -50,7 +50,8 @@ def report(rows, references=()):
                                                   for row in decisions if row["status"] == "ok"),
             first_alert_step=min((row["step"] for row in alarms), default=None))
         arms[arm]["valid_checks_using_memory"] = sum(
-            row["status"] == "ok" and row.get("memory_version") is not None for row in decisions)
+            row["status"] == "ok" and row.get("memory_version") is not None
+            and row.get("memory_sources", 0) > 0 for row in decisions)
         if gold:
             predicted = {row["step"]: row.get("decision") for row in decisions if row["status"] == "ok"}
             counts = Counter((label, predicted.get(step, "MISSING_OR_INVALID")) for step, label in gold.items())
