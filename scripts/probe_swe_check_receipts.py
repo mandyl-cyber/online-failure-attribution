@@ -1,0 +1,116 @@
+"""Compare a frozen finish snapshot with and without verbatim check receipts."""
+import argparse
+import json
+from pathlib import Path
+import re
+import time
+from urllib.request import Request, urlopen
+
+from tokenizers import Tokenizer
+
+from scripts.build_swe_verification_blind import read_rows, write_rows
+from scripts.prepare_swe_verification_replay import clip_step, history_for, tokens
+from scripts.run_swe_alert_memory_7b import decode_result
+from scripts.run_swe_live_memory_pilot import CHECK, SELECTIVE, VERIFIER
+
+
+def build(rows, tokenizer, receipt_budget=300, history_budget=1000):
+    finish, = [row for row in rows if row["kind"] == "checkpoint" and row["terminal"]]
+    cutoff = finish["step"]
+    decision, = [row for row in rows if row["kind"] == "decision" and row["arm"] == SELECTIVE
+                 and row["step"] == cutoff]
+    version = decision["memory_version"]
+    published = [row for row in rows if row["kind"] == "publication" and row["arm"] == SELECTIVE
+                 and row["step"] == version and row["at"] <= finish["at"]]
+    if version is not None and len(published) != 1:
+        raise ValueError("Cannot reconstruct the memory snapshot visible at finish")
+    text = published[0]["memory"] if published else ""
+    refs = set(published[0]["source_steps"]) if published else set()
+    source = [row for row in rows if row["kind"] == "observed_step" and row["step"] <= cutoff]
+    current = source[-1]
+    if current["step"] != cutoff:
+        raise ValueError("Terminal step record is missing")
+
+    def render(row):
+        step = row["record"]
+        return clip_step(tokenizer, f"[{row['step']}] {step['tool']}\n{step['action']}\n"
+                         f"Observation: {step['observation']}\nAgent thought: {step['thought']}", 640)
+
+    checks = {}
+    for row in source[:-1]:
+        step = row["record"]
+        command = step["action"]
+        if step["tool"] == "run" and step["observation"] and (
+                step["attrs"].get("verify_kind") or CHECK.match(command.strip())):
+            checks[command] = row
+    excerpts = []
+    for row in sorted(checks.values(), key=lambda row: row["step"]):
+        step = row["record"]
+        output = step["observation"].split("[Python Interpreter:", 1)[0]
+        excerpts.append(f"[{row['step']}] {step['action']}\n"
+                        f"Exit code: {step['exit_code']}\nObserved output:\n{output}")
+    receipt = history_for(tokenizer, excerpts, receipt_budget)
+    if not receipt:
+        raise ValueError("No check receipts fit the comparison budget")
+    recent = [render(row) for row in source[:-1] if version is None or row["step"] > version]
+    requests = []
+    for arm, evidence in (("frozen_selective", ""), ("selective_with_receipts", receipt)):
+        memory = text + ("\n\nDirect check receipts (scope and version may differ):\n" + evidence
+                         if evidence else "")
+        remaining = history_budget - len(tokens(tokenizer, memory + "\n"))
+        if remaining < 0:
+            raise ValueError("Memory plus receipts exceed the history budget")
+        raw = history_for(tokenizer, recent, remaining)
+        now = render(current)
+        visible = refs | {int(n) for n in re.findall(r"(?m)^\[(\d+)\] ", evidence + "\n" + raw + "\n" + now)}
+        if len(tokens(tokenizer, memory + "\n" + raw)) > history_budget:
+            raise ValueError("Combined history exceeds budget")
+        data = dict(task=current["task"], memory=memory, history=raw, current=now, terminal=True,
+                    visible_step_ids=sorted(visible))
+        requests.append(dict(arm=arm, step=cutoff, memory_version=version, data=data))
+    return requests
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--log", type=Path, required=True)
+    parser.add_argument("--tokenizer", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--model", default="qwen-local")
+    parser.add_argument("--port", type=int, default=30001)
+    parser.add_argument("--prepare-only", action="store_true")
+    args = parser.parse_args()
+    tokenizer = Tokenizer.from_file(str(args.tokenizer))
+    requests = build(read_rows(args.log), tokenizer)
+    args.out.mkdir(parents=True, exist_ok=True)
+    write_rows(args.out / "requests.jsonl", requests)
+    if args.prepare_only:
+        return
+    results = []
+    for row in requests:
+        data = row["data"]
+        body = dict(model=args.model, temperature=0, max_tokens=192, messages=[
+            dict(role="system", content=VERIFIER),
+            dict(role="user", content=json.dumps(data, ensure_ascii=False)),
+        ])
+        request = Request(f"http://127.0.0.1:{args.port}/v1/chat/completions",
+                          data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+        started = time.perf_counter()
+        with urlopen(request, timeout=180) as response:
+            output = json.load(response)
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        content = output["choices"][0]["message"]["content"]
+        receipt = dict(arm=row["arm"], step=row["step"], elapsed_ms=elapsed_ms,
+                       usage=output.get("usage"), raw_response=content)
+        try:
+            receipt.update(decode_result(content, set(data["visible_step_ids"]), False,
+                                         allow_unjudgeable=True), status="ok")
+        except ValueError as error:
+            receipt.update(status="invalid", error=str(error))
+        results.append(receipt)
+        write_rows(args.out / "predictions.jsonl", results)
+        print(row["arm"], receipt.get("decision") or receipt.get("error"), flush=True)
+
+
+if __name__ == "__main__":
+    main()
