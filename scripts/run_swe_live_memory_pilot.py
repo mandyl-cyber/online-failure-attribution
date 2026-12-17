@@ -1,11 +1,11 @@
 """Shadow one live OpenHands session with three paired verifier inputs."""
 import argparse
-from collections import deque
+from collections import Counter, deque
 import json
 from pathlib import Path
 from queue import PriorityQueue
 import re
-from threading import Lock, Thread
+from threading import Event, Lock, Thread
 import time
 from urllib.request import Request, urlopen
 
@@ -184,7 +184,7 @@ class Shadow:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("events", type=Path)
+    parser.add_argument("events", help="OpenHands events directory or append-only JSONL")
     parser.add_argument("--tokenizer", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--model", default="qwen-local")
@@ -192,6 +192,11 @@ def main():
     parser.add_argument("--poll", type=float, default=0.05)
     parser.add_argument("--idle", type=float, default=600)
     args = parser.parse_args()
+    if not args.events.strip():
+        parser.error("SESSION_EVENTS is empty. Provide an OpenHands events directory or JSONL.")
+    events = Path(args.events).resolve()
+    if not events.is_dir() and not (events.is_file() and events.suffix.lower() == ".jsonl"):
+        parser.error(f"Expected an existing events directory or JSONL: {events}")
     tokenizer = Tokenizer.from_file(str(args.tokenizer))
 
     def complete(messages, limit):
@@ -205,13 +210,45 @@ def main():
     args.out.parent.mkdir(parents=True, exist_ok=True)
     adapter = OpenHandsStreamAdapter()
     with args.out.open("x", encoding="utf-8") as stream:
+        progress = Counter()
+        progress_lock = Lock()
+        stopped = Event()
+        print(f"Following {events} | model={args.model} | log={args.out}", flush=True)
+        print(f"Waiting for events (idle timeout: {args.idle:g}s).", flush=True)
+
+        def heartbeat():
+            while not stopped.wait(10):
+                with progress_lock:
+                    steps = progress["observed_step"]
+                    checks = progress["checkpoint"]
+                    decisions = progress["decision"]
+                    publications = progress["publication"]
+                print(f"Progress: steps={steps} checks={checks} "
+                      f"verifier receipts={decisions}/{checks * len(ARMS)} "
+                      f"memory publications={publications}", flush=True)
+
         def sink(row):
             stream.write(json.dumps(row, ensure_ascii=False) + "\n")
             stream.flush()
+            kind = row["kind"]
+            with progress_lock:
+                progress[kind] += 1
+            if kind == "checkpoint":
+                print(f"Step {row['step']}: queued three checks ({', '.join(row['triggers'])}).", flush=True)
+            elif kind == "decision":
+                print(f"Step {row['step']} [{row['arm']}]: "
+                      f"{row.get('decision', row.get('error'))}", flush=True)
+            elif kind in {"call_error", "publication_failed"}:
+                print(f"Step {row['step']} [{row['arm']}] {kind}: {row['error']}", flush=True)
+            elif kind == "session_end":
+                print(f"Finished: finish_seen={row['terminal']}, checkpoints={row['checkpoints']}.", flush=True)
+
         shadow = Shadow(tokenizer, complete, sink)
+        monitor = Thread(target=heartbeat, daemon=True)
+        monitor.start()
         terminal = False
         try:
-            for event in _iter_live_events(args.events, args.poll, args.idle):
+            for event in _iter_live_events(events, args.poll, args.idle):
                 for step in adapter.feed(event):
                     shadow.feed(step, adapter.task)
                     terminal = step.tool == "finish"
@@ -220,8 +257,12 @@ def main():
                 if terminal:
                     break
         finally:
-            shadow.close()
-            shadow.emit(kind="session_end", terminal=terminal, checkpoints=shadow.checkpoints)
+            try:
+                shadow.close()
+                shadow.emit(kind="session_end", terminal=terminal, checkpoints=shadow.checkpoints)
+            finally:
+                stopped.set()
+                monitor.join()
 
 
 if __name__ == "__main__":
