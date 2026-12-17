@@ -20,3 +20,27 @@ python -m scripts.report_swe_live_memory_pilot \
 - 盲审包只保存按截止步截取的动作观察、任务和 finish 位。审核者标记参考行动、来源及首报区间之后，再解封预测计算命中和误报。报告脚本当前生成性能与盲包，事件裁决需用现有事件评分流程另行核验。
 
 已使用模拟推理回放一份既有 OpenHands 原生日志，得到 8 个成对检查点和 5 次封口。单测覆盖摘要尚在执行时触发的检查，确认其三个请求使用触发时的已发布记录。真实新任务与真实 7B 的延迟、token 和报警收益尚待测量。
+
+## 真实 7B 冒烟回放
+
+`smoke_1797500467` 使用已完成的 config_overrides 日志和真实 7B。8 个检查点、5 次封口，全部 34 次请求有服务端 token 统计。本地重算和回传一致。
+
+| 组 | 结构调用／发布 | Verifier 有效决定 | 服务端输入／输出 token，含结构调用 | Verifier 服务 p50 | 观察到有效决定 p50 |
+|---|---:|---:|---:|---:|---:|
+| 近期原文 | 0／0 | 7/8 | 12,731／149 | 329 ms | 4.73 s |
+| 普通摘要 | 5／5 | 7/8 | 18,593／650 | 328 ms | 5.06 s |
+| taxonomy 记忆 | 5／0 | 7/8 | 19,201／611 | 329 ms | 4.39 s |
+
+24 条决定均使用空历史记忆版本；普通摘要在所有检查已取得快照之后才发布。两组 Verifier 的输入历史和原文组相同，判定逐例一致；第 10 步三组均因 issue_step 无效而未通过校验。taxonomy 记忆五次均触发 Invalid memory update，日志只记录了失败键，尚不能判断是操作冲突、字段类别还是重复键。普通摘要封口至发布中位 14.51 秒，结构调用服务中位约 1.25 秒。旧日志无节奏入队与共享队列使这些等待时间无法代表真实会话速度。下一轮应先记录原始无效结构输出和具体校验原因，并测量至少一个后续检查实际消费到已发布记忆，再用于比较三个表示。
+
+## 修复后的冒烟验收
+
+结构输出失败时保存原始响应和具体校验原因，附带该原因重试一次。仍不合规时保留上一版。无效的问题定位步单独记录，合法的判定与来源仍可计分。报告记录使用已发布记忆的有效检查数，可启用强制验收。
+
+```bash
+OUT="out/swe_live_memory/paced_smoke_$(date +%s)"
+python -u -m scripts.run_swe_live_memory_pilot "$SESSION_EVENTS" --tokenizer "$QWEN7B_DIR/tokenizer.json" --model qwen-local --port 30001 --idle 5 --replay-step-delay 5 --out "$OUT.jsonl"
+python -m scripts.report_swe_live_memory_pilot --log "$OUT.jsonl" --out "${OUT}_review" --require-memory-use
+```
+
+5 秒间隔只用于旧日志冒烟。验收同时要求两组各自至少发布一次记忆，并有一次有效 Verifier 检查读取了该版本。真实新会话去掉 `--replay-step-delay` 和短空闲超时。模拟测试已验证错误重试、后续读取和未发布时不得提前读取的行为。

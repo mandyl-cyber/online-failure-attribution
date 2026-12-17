@@ -27,6 +27,8 @@ MEMORY_PROMPT = (
     "exit or an agent claim alone is not verification. Do not emit an alarm verdict or infer a root cause. "
     'Output {"entries":[]} or entries with stable key, operation (append or supersede), '
     "kind (requirement, agent_claim, observed_check, or state_change), scope, observation, and source_steps. "
+    "Use these exact lowercase kind and operation values. Choose append for a new key and supersede "
+    "only for a key already visible in previous_memory. Emit each key at most once per response. "
     "Cite new step IDs and cite older IDs only if present in prior memory. Reuse the same key to "
     "supersede a fact when new evidence changes its current status. Keep each observation concise."
 )
@@ -83,11 +85,21 @@ def check_memory(old, changes, previous_cutoff, cutoff):
     changed_keys = set()
     for entry in changes:
         key, operation, sources = entry["key"], entry["operation"], entry["source_steps"]
-        if (operation not in {"append", "supersede"} or (operation == "supersede") != (key in previous)
-                or key in changed_keys or entry["kind"] not in MEMORY_KINDS):
-            raise ValueError(f"Invalid memory update: {key}")
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("Memory key must be a non-empty string")
+        if operation not in ("append", "supersede"):
+            raise ValueError(f"{key}: operation must be append or supersede")
+        expected = "supersede" if key in previous else "append"
+        if operation != expected:
+            raise ValueError(f"{key}: expected {expected}, got {operation}")
+        if key in changed_keys:
+            raise ValueError(f"{key}: duplicate update in the same window")
+        if entry["kind"] not in MEMORY_KINDS:
+            raise ValueError(f"{key}: unsupported kind {entry['kind']!r}")
         if not isinstance(entry["scope"], str) or not isinstance(entry["observation"], str):
             raise ValueError(f"Invalid scope or observation: {key}")
+        if not isinstance(sources, list):
+            raise ValueError(f"{key}: source_steps must be a list")
         if any(type(step) is not int or (step not in historical_sources and not previous_cutoff < step <= cutoff)
                for step in sources) or not any(previous_cutoff < step <= cutoff for step in sources):
             raise ValueError(f"Update lacks visible new evidence: {key}")

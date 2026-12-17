@@ -49,6 +49,8 @@ def report(rows, references=()):
             observation_to_decision_ms=percentiles((row["at"] - row["available_at"]) * 1000
                                                   for row in decisions if row["status"] == "ok"),
             first_alert_step=min((row["step"] for row in alarms), default=None))
+        arms[arm]["valid_checks_using_memory"] = sum(
+            row["status"] == "ok" and row.get("memory_version") is not None for row in decisions)
         if gold:
             predicted = {row["step"]: row.get("decision") for row in decisions if row["status"] == "ok"}
             counts = Counter((label, predicted.get(step, "MISSING_OR_INVALID")) for step, label in gold.items())
@@ -60,6 +62,8 @@ def report(rows, references=()):
         arms[arm]["seal_to_publication_ms"] = percentiles(
             (row["at"] - seals[row["step"]]) * 1000 for row in publications)
         arms[arm]["published_windows"] = len(publications)
+        arms[arm]["failed_publications"] = sum(row["kind"] == "publication_failed" and row["arm"] == arm
+                                               for row in rows)
     return dict(checkpoints=len(packets), seals=len(seals), arms=arms), packets
 
 
@@ -68,11 +72,19 @@ def main():
     parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--references", type=Path, help="Optional checkpoint review JSONL, keyed by step")
+    parser.add_argument("--require-memory-use", action="store_true",
+                        help="Fail unless each memory arm published and a later valid check read it")
     args = parser.parse_args()
     summary, packets = report(read_rows(args.log), read_rows(args.references) if args.references else ())
     args.out.mkdir(parents=True, exist_ok=True)
     write_rows(args.out / "blind_checkpoints.jsonl", packets)
     (args.out / "timing.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    if args.require_memory_use:
+        failures = [arm for arm in ARMS[1:] if not (
+            summary["arms"][arm]["published_windows"] and summary["arms"][arm]["valid_checks_using_memory"])]
+        if failures:
+            parser.exit(1, "No valid check consumed published memory: " + ", ".join(failures) + "\n")
+        print("Memory-use smoke check passed for both memory arms.")
 
 
 if __name__ == "__main__":

@@ -10,6 +10,38 @@ from segmenter.schema import Step
 
 
 class LiveMemoryPilotTests(unittest.TestCase):
+    def test_structure_retry_publishes_and_later_check_reads_memory(self):
+        tokenizer = Tokenizer.from_file("vendor/encoder_models/modernbert/tokenizer.json")
+        rows = []
+
+        def complete(messages, limit):
+            user = json.loads(messages[1]["content"])
+            if "new_steps" not in user:
+                return '{"decision":"PASS","evidence_steps":[],"issue_step":null}', {}
+            if messages[0]["content"].startswith("Summarize"):
+                return '{"summary":"Check was observed.","source_steps":[1]}', {}
+            repaired = "format_correction" in user
+            return json.dumps({"entries": [{
+                "key": "test", "operation": "append" if repaired else "supersede",
+                "kind": "observed_check", "scope": "target", "observation": "Check was observed.",
+                "source_steps": [1],
+            }]}), {}
+
+        shadow = Shadow(tokenizer, complete, rows.append, step_limit=1)
+        try:
+            shadow.feed(Step(1, tool="run", action="pytest", observation="passed"), "Repair")
+            shadow.jobs.join()
+            shadow.feed(Step(2, tool="finish"), "Repair")
+        finally:
+            shadow.close()
+        invalid = next(row for row in rows if row["kind"] == "structure_invalid")
+        self.assertIn("expected append", invalid["error"])
+        self.assertIn("supersede", invalid["raw_response"])
+        decisions = {row["arm"]: row for row in rows if row["kind"] == "decision" and row["step"] == 2}
+        for arm in ARMS[1:]:
+            self.assertEqual(decisions[arm]["memory_version"], 1)
+            self.assertEqual(decisions[arm]["status"], "ok")
+
     def test_check_freezes_memory_while_structurer_is_in_flight(self):
         tokenizer = Tokenizer.from_file(str(Path("vendor/encoder_models/modernbert/tokenizer.json")))
         started, release = Event(), Event()
