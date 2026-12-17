@@ -29,6 +29,9 @@ MEMORY_PROMPT = (
     "kind (requirement, agent_claim, observed_check, or state_change), scope, observation, and source_steps. "
     "Use these exact lowercase kind and operation values. Choose append for a new key and supersede "
     "only for a key already visible in previous_memory. Emit each key at most once per response. "
+    'Example entry: {"key":"check_parser","operation":"append","kind":"observed_check",'
+    '"scope":"parser fixture","observation":"The fixture printed a parse error.","source_steps":[4]}. '
+    "The example ID is illustrative. Use IDs from your input. "
     "Cite new step IDs and cite older IDs only if present in prior memory. Reuse the same key to "
     "supersede a fact when new evidence changes its current status. Keep each observation concise."
 )

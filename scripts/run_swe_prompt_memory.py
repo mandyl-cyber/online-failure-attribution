@@ -1,5 +1,6 @@
 """Replay sealed windows through the prompt used by the future structurer SFT."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -15,6 +16,14 @@ def update(prior, output, previous, cutoff, tokenizer, budget):
     changes = json.loads(output)["entries"]
     if not isinstance(changes, list) or any(not isinstance(row, dict) for row in changes):
         raise ValueError("Expected a JSON entries array")
+    prior_keys = {row["key"] for row in prior}
+    for row in changes:
+        # A key is bookkeeping. A new fact still has to provide all semantic fields
+        # and pass the same source checks as a model-supplied key.
+        if "key" not in row and row.get("operation", "append") == "append":
+            identity = json.dumps([row["kind"], row["scope"], row["observation"]], ensure_ascii=False)
+            row["key"] = "fact_" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:20]
+            row["operation"] = "supersede" if row["key"] in prior_keys else "append"
     check_memory(prior, changes, previous, cutoff)
     by_key = {row["key"]: row for row in prior}
     for row in changes:

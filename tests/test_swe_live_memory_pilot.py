@@ -6,10 +6,22 @@ import unittest
 from tokenizers import Tokenizer
 
 from scripts.run_swe_live_memory_pilot import ARMS, Shadow
+from scripts.run_swe_prompt_memory import update
 from segmenter.schema import Step
 
 
 class LiveMemoryPilotTests(unittest.TestCase):
+    def test_missing_key_repairs_new_fact_without_relaxing_citations(self):
+        tokenizer = Tokenizer.from_file("vendor/encoder_models/modernbert/tokenizer.json")
+        fact = dict(kind="observed_check", scope="parser", observation="Observed an error.", source_steps=[1])
+        encode = lambda row: json.dumps({"entries": [row]})
+        first, kept, _ = update([], encode(fact), 0, 1, tokenizer, 512)
+        second, _, _ = update(kept, encode(dict(fact, source_steps=[2])), 1, 2, tokenizer, 512)
+        self.assertEqual(first[0]["key"], second[0]["key"])
+        self.assertEqual(second[0]["operation"], "supersede")
+        with self.assertRaises(ValueError):
+            update([], encode(dict(fact, source_steps=[2])), 0, 1, tokenizer, 512)
+
     def test_structure_retry_publishes_and_later_check_reads_memory(self):
         tokenizer = Tokenizer.from_file("vendor/encoder_models/modernbert/tokenizer.json")
         rows = []
