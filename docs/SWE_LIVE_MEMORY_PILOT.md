@@ -44,3 +44,27 @@ python -m scripts.report_swe_live_memory_pilot --log "$OUT.jsonl" --out "${OUT}_
 ```
 
 5 秒间隔只用于旧日志冒烟。验收同时要求两组各自至少发布一次记忆，并有一次有效 Verifier 检查读取了该版本。真实新会话去掉 `--replay-step-delay` 和短空闲超时。模拟测试已验证错误重试、后续读取和未发布时不得提前读取的行为。
+
+### 带节奏回放结果
+
+重算与两份远程报告一致。较早的 `1797503284` 中 taxonomy 五次封口均因缺键未发布。修复后的 `1797503559` 通过验收，两组均从第 8 步开始读取第 5 步记忆，随后各有 6/8 次有效检查使用记忆。
+
+| 组 | 封口发布 | Verifier 输入 token | 含 Structurer 的输入 token | 封口到发布 p50 |
+|---|---:|---:|---:|---:|
+| 近期原文 | — | 12,883 | 12,883 | — |
+| 普通摘要 | 5/5 | 10,988 | 16,978 | 2.56 s |
+| taxonomy 记忆 | 4/5 | 11,120 | 19,605 | 3.14 s |
+
+taxonomy 在第 9 步对不存在的 `solve_function` 键请求 supersede，重试仍失败。第 12、13 步检查继续读第 7 步记忆。三组唯一的判定分歧在第 12 步，普通摘要给 TOLERATE，另外两组给 PASS。缺少该点的裁决参考。相对原文，普通和 taxonomy 分别节省约 14.7% 和 13.7% 的 Verifier 输入 token；计入结构调用则分别增加约 31.8% 和 52.2%。这两个开销口径来自一条短会话的共享服务回放，尚不能外推到真实长程会话。
+
+## 分组独立的开销对照
+
+在服务空闲时，对同一份已结束的原生轨迹按固定 5 秒步间隔顺序运行三个独立进程。每个进程只启用一组，原文基线完全不发生成记忆的请求。汇总前校验三组观察和检查时点完全一致。
+
+```bash
+OUT="out/swe_live_memory/isolated_$(date +%s)"
+bash remote_pilots/openhands_smoke/run_isolated_memory_comparison.sh \
+  "$SESSION_EVENTS" "$QWEN7B_DIR/tokenizer.json" "$OUT"
+```
+
+`comparison/comparison.json` 报告全链路服务端输入／输出 token、相对原文组的总 token 差、各阶段排队与服务耗时、观察至判定耗时及逐例分歧。用 `comparison/blind_checkpoints.jsonl` 裁决检查点后，可加 `--refs` 重算混淆矩阵。无裁决参考的报告只比较输出分歧。固定节奏用于隔离后端竞争和复现实验，实际新会话中每步间隔仍需另测。

@@ -37,10 +37,11 @@ SUMMARY = (
 
 class Shadow:
     def __init__(self, tokenizer, complete, sink, step_limit=8, window_budget=1000,
-                 history_budget=1000, memory_budget=512):
+                 history_budget=1000, memory_budget=512, arms=ARMS):
         self.tokenizer, self.complete, self.sink = tokenizer, complete, sink
         self.step_limit, self.window_budget = step_limit, window_budget
         self.history_budget, self.memory_budget = history_budget, memory_budget
+        self.arms = tuple(arms)
         self.window, self.recent = [], deque(maxlen=history_budget)
         self.memory = {name: (None, "", ()) for name in ARMS[1:]}
         self.records = []
@@ -87,7 +88,9 @@ class Shadow:
         return output
 
     def structure(self, task, window, cutoff, previous, queued):
-        for arm in ARMS[1:]:
+        for arm in self.arms:
+            if arm == "recent_raw":
+                continue
             old_cutoff, old_text, old_refs = self.memory[arm]
             prior = self.records if arm == "taxonomy_memory" else dict(summary=old_text, source_steps=old_refs)
             data = dict(task=task, previous_memory=prior, new_steps=window,
@@ -131,8 +134,8 @@ class Shadow:
                 break
 
     def verify(self, task, cutoff, current, history, memory, trigger, terminal, queued, checkpoint):
-        offset = checkpoint % len(ARMS)
-        for arm in (*ARMS[offset:], *ARMS[:offset]):
+        offset = checkpoint % len(self.arms)
+        for arm in (*self.arms[offset:], *self.arms[:offset]):
             version, text, refs = memory.get(arm, (None, "", ()))
             recent = [row["text"] for row in history if version is None or row["step_id"] > version]
             remaining = self.history_budget - len(tokens(self.tokenizer, text + "\n"))
@@ -203,7 +206,8 @@ class Shadow:
         cutoff = self.window[-1]["step_id"]
         previous = self.revision if self.revision is not None else self.window[0]["step_id"] - 1
         self.emit(kind="seal", step=cutoff, at=at, reason=reason)
-        self.enqueue(1, self.structure, task, self.window, cutoff, previous, at)
+        if any(arm != "recent_raw" for arm in self.arms):
+            self.enqueue(1, self.structure, task, self.window, cutoff, previous, at)
         self.window, self.revision = [], cutoff
 
     def close(self):
@@ -221,6 +225,7 @@ def main():
     parser.add_argument("--port", type=int, default=30001)
     parser.add_argument("--poll", type=float, default=0.05)
     parser.add_argument("--idle", type=float, default=600)
+    parser.add_argument("--arm", choices=ARMS, help="Run one arm in isolation")
     parser.add_argument("--replay-step-delay", type=float, default=0,
                         help="Pause after each complete step when replaying an existing log")
     args = parser.parse_args()
@@ -243,6 +248,7 @@ def main():
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     adapter = OpenHandsStreamAdapter()
+    arms = (args.arm,) if args.arm else ARMS
     with args.out.open("x", encoding="utf-8") as stream:
         progress = Counter()
         progress_lock = Lock()
@@ -258,7 +264,7 @@ def main():
                     decisions = progress["decision"]
                     publications = progress["publication"]
                 print(f"Progress: steps={steps} checks={checks} "
-                      f"verifier receipts={decisions}/{checks * len(ARMS)} "
+                      f"verifier receipts={decisions}/{checks * len(arms)} "
                       f"memory publications={publications}", flush=True)
 
         def sink(row):
@@ -268,7 +274,7 @@ def main():
             with progress_lock:
                 progress[kind] += 1
             if kind == "checkpoint":
-                print(f"Step {row['step']}: queued three checks ({', '.join(row['triggers'])}).", flush=True)
+                print(f"Step {row['step']}: queued {len(arms)} check(s) ({', '.join(row['triggers'])}).", flush=True)
             elif kind == "decision":
                 print(f"Step {row['step']} [{row['arm']}]: "
                       f"{row.get('decision', row.get('error'))}", flush=True)
@@ -277,7 +283,7 @@ def main():
             elif kind == "session_end":
                 print(f"Finished: finish_seen={row['terminal']}, checkpoints={row['checkpoints']}.", flush=True)
 
-        shadow = Shadow(tokenizer, complete, sink)
+        shadow = Shadow(tokenizer, complete, sink, arms=arms)
         shadow.emit(kind="session_config", paced_replay=args.replay_step_delay > 0,
                     replay_step_delay=args.replay_step_delay)
         monitor = Thread(target=heartbeat, daemon=True)
