@@ -1,0 +1,40 @@
+import json
+from pathlib import Path
+from threading import Event
+import unittest
+
+from tokenizers import Tokenizer
+
+from scripts.run_swe_live_memory_pilot import ARMS, Shadow
+from segmenter.schema import Step
+
+
+class LiveMemoryPilotTests(unittest.TestCase):
+    def test_check_freezes_memory_while_structurer_is_in_flight(self):
+        tokenizer = Tokenizer.from_file(str(Path("vendor/encoder_models/modernbert/tokenizer.json")))
+        started, release = Event(), Event()
+        receipts = []
+
+        def complete(messages, limit):
+            data = json.loads(messages[1]["content"])
+            if "new_steps" not in data:
+                return '{"decision":"TOLERATE","evidence_steps":[],"issue_step":null}', {}
+            if messages[0]["content"].startswith("Summarize"):
+                started.set()
+                if not release.wait(5):
+                    raise TimeoutError("Test did not release summarizer")
+                return '{"summary":"A check failed.","source_steps":[1]}', {}
+            return '{"entries":[]}', {}
+
+        shadow = Shadow(tokenizer, complete, receipts.append, step_limit=1)
+        try:
+            shadow.feed(Step(1, tool="run", action="pytest", observation="failed"), "Repair")
+            self.assertTrue(started.wait(5))
+            shadow.feed(Step(2, tool="finish"), "Repair")
+        finally:
+            release.set()
+            shadow.close()
+        decisions = [row for row in receipts if row["kind"] == "decision" and row["step"] == 2]
+        self.assertEqual({row["arm"] for row in decisions}, set(ARMS))
+        self.assertTrue(all(row["memory_version"] is None and row["status"] == "ok" for row in decisions))
+        self.assertTrue(any(row["kind"] == "publication" and row["step"] == 1 for row in receipts))
