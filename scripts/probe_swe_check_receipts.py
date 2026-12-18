@@ -96,10 +96,24 @@ def main():
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--positive-log", type=Path, help="Run a paired finish-prompt contrast with this control")
     parser.add_argument("--strict-output-arm", action="store_true")
+    parser.add_argument("--four-arm-case", help="Run all four variants for one selective replay log")
     args = parser.parse_args()
     tokenizer = Tokenizer.from_file(str(args.tokenizer))
     requests = build(read_rows(args.log), tokenizer)
-    if args.positive_log:
+    if args.four_arm_case:
+        if args.positive_log or args.strict_output_arm:
+            parser.error("--four-arm-case is a separate experiment mode")
+        baseline, with_receipt = requests
+        requests = [
+            dict(row, case=args.four_arm_case, arm=arm, system=VERIFIER + suffix)
+            for arm, row, suffix in (
+                ("selective_baseline", baseline, ""),
+                ("direct_receipts", with_receipt, ""),
+                ("finish_prompt", with_receipt, FINISH_PROMPT),
+                ("finish_strict_json", with_receipt, FINISH_PROMPT + STRICT_OUTPUT),
+            )
+        ]
+    elif args.positive_log:
         negative = requests[1]
         positive = build(read_rows(args.positive_log), tokenizer, source_arm="recent_raw")[1]
         variants = [("general_prompt", ""), ("finish_prompt", FINISH_PROMPT)]

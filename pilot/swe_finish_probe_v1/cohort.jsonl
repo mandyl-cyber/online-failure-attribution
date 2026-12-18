@@ -1,0 +1,12 @@
+{"case": "A015", "packet": "pilot/swe_finish_probe_v1/packets/A015", "finish": 46, "check_candidates": [17, 23, 26, 39, 41, 43, 45], "split": "development", "review_status": "pending"}
+{"case": "A033", "packet": "pilot/swe_finish_probe_v1/packets/A033", "finish": 45, "check_candidates": [7, 12, 14, 35, 37, 39, 42, 44], "split": "development", "review_status": "pending"}
+{"case": "A045", "packet": "pilot/swe_finish_probe_v1/packets/A045", "finish": 43, "check_candidates": [16, 18, 22, 25, 27, 31, 42], "split": "development", "review_status": "pending"}
+{"case": "A051", "packet": "pilot/swe_finish_probe_v1/packets/A051", "finish": 42, "check_candidates": [22, 24, 26, 28, 33, 35, 41], "split": "development", "review_status": "pending"}
+{"case": "A057", "packet": "pilot/swe_finish_probe_v1/packets/A057", "finish": 42, "check_candidates": [29, 31, 34, 37, 39, 41], "split": "development", "review_status": "pending"}
+{"case": "A063", "packet": "pilot/swe_finish_probe_v1/packets/A063", "finish": 41, "check_candidates": [18, 20, 30, 32, 34, 36, 40], "split": "development", "review_status": "pending"}
+{"case": "A069", "packet": "pilot/swe_finish_probe_v1/packets/A069", "finish": 41, "check_candidates": [7, 9, 19, 22, 24, 36, 40], "split": "development", "review_status": "pending"}
+{"case": "A011", "packet": "pilot/swe_finish_probe_v1/packets/A011", "finish": 47, "check_candidates": [23, 27, 29, 31, 33, 35, 37, 39, 41, 43], "split": "train", "review_status": "pending"}
+{"case": "A016", "packet": "pilot/swe_finish_probe_v1/packets/A016", "finish": 46, "check_candidates": [4, 45], "split": "train", "review_status": "pending"}
+{"case": "A020", "packet": "pilot/swe_finish_probe_v1/packets/A020", "finish": 46, "check_candidates": [27, 28, 31, 33, 45], "split": "train", "review_status": "pending"}
+{"case": "A023", "packet": "pilot/swe_finish_probe_v1/packets/A023", "finish": 45, "check_candidates": [21, 23, 26, 28, 30, 38, 42, 44], "split": "train", "review_status": "pending"}
+{"case": "A025", "packet": "pilot/swe_finish_probe_v1/packets/A025", "finish": 45, "check_candidates": [3, 5, 7, 9, 15, 26, 29, 36, 39, 42], "split": "train", "review_status": "pending"}
