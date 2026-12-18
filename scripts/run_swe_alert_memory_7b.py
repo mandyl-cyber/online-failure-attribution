@@ -31,7 +31,7 @@ COMPLETION_CHECK = (
 
 
 def decode_result(content, visible, require_event_type, allow_partial_evidence=False,
-                  allow_unjudgeable=False):
+                  allow_unjudgeable=False, allow_unlocalized_alert=False):
     if not isinstance(content, str):
         raise ValueError("missing_content")
     body = re.sub(r"^\s*```(?:json)?\s*", "", content, count=1, flags=re.IGNORECASE)
@@ -56,10 +56,15 @@ def decode_result(content, visible, require_event_type, allow_partial_evidence=F
         raise ValueError(evidence_error)
     issue = result.get("issue_step")
     issue_valid = "issue_step" in result and (issue is None or type(issue) is int and issue in visible)
-    if not issue_valid and not allow_partial_evidence:
+    dropped_location = (allow_unlocalized_alert and decision == "ALERT" and
+                        evidence_error is None and bool(evidence) and
+                        type(issue) is int and issue not in visible)
+    if not issue_valid and not allow_partial_evidence and not dropped_location:
         raise ValueError("invalid_issue_step")
     valid_evidence = [step for step in evidence if type(step) is int and step in visible] if isinstance(evidence, list) else []
     parsed = dict(decision=decision, evidence_steps=valid_evidence, issue_step=issue if issue_valid else None)
+    if dropped_location:
+        parsed["issue_step_status"] = "out_of_scope"
     if require_event_type:
         event_type = result.get("observed_type")
         if decision == "ALERT":
@@ -67,7 +72,8 @@ def decode_result(content, visible, require_event_type, allow_partial_evidence=F
                 raise ValueError("invalid_alert_type")
         parsed["observed_type"] = event_type if decision == "ALERT" else None
         parsed["evidence_status"] = evidence_error or ("valid" if valid_evidence else "empty")
-        parsed["issue_step_status"] = ("valid" if issue is not None else "empty") if issue_valid else "invalid"
+        if not dropped_location:
+            parsed["issue_step_status"] = ("valid" if issue is not None else "empty") if issue_valid else "invalid"
     return parsed
 
 
