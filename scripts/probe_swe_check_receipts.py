@@ -21,6 +21,12 @@ FINISH_PROMPT = (
     "completion on the current code. Use UNJUDGEABLE if the check scope or applicability is unclear. "
     "Cite the observed result and any later relevant change."
 )
+STRICT_OUTPUT = (
+    " Output exactly one JSON object and stop. Do not add Markdown or explanation. "
+    "For ALERT, evidence_steps must include the observed check result that supports the gap "
+    "when one is present. A finish step may be cited in addition to the check result."
+)
+PROBE_REFERENCES = {"A026": ("ALERT", 32), "config_overrides": ("PASS", 14)}
 
 
 def build(rows, tokenizer, receipt_budget=300, history_budget=1000, source_arm=SELECTIVE):
@@ -89,17 +95,23 @@ def main():
     parser.add_argument("--port", type=int, default=30001)
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--positive-log", type=Path, help="Run a paired finish-prompt contrast with this control")
+    parser.add_argument("--strict-output-arm", action="store_true")
     args = parser.parse_args()
     tokenizer = Tokenizer.from_file(str(args.tokenizer))
     requests = build(read_rows(args.log), tokenizer)
     if args.positive_log:
         negative = requests[1]
         positive = build(read_rows(args.positive_log), tokenizer, source_arm="recent_raw")[1]
+        variants = [("general_prompt", ""), ("finish_prompt", FINISH_PROMPT)]
+        if args.strict_output_arm:
+            variants.append(("finish_strict_json", FINISH_PROMPT + STRICT_OUTPUT))
         requests = [
             dict(row, case=case, arm=arm, system=VERIFIER + suffix)
             for case, row in (("A026", negative), ("config_overrides", positive))
-            for arm, suffix in (("general_prompt", ""), ("finish_prompt", FINISH_PROMPT))
+            for arm, suffix in variants
         ]
+    elif args.strict_output_arm:
+        parser.error("--strict-output-arm requires --positive-log")
     args.out.mkdir(parents=True, exist_ok=True)
     write_rows(args.out / "requests.jsonl", requests)
     if args.prepare_only:
@@ -127,6 +139,14 @@ def main():
                                          allow_unjudgeable=True), status="ok")
         except ValueError as error:
             receipt.update(status="invalid", error=str(error))
+        try:
+            receipt["exact_json_object"] = isinstance(json.loads(content), dict)
+        except (ValueError, TypeError):
+            receipt["exact_json_object"] = False
+        if row.get("case") in PROBE_REFERENCES:
+            expected, source = PROBE_REFERENCES[row["case"]]
+            receipt["reference_decision_match"] = receipt.get("decision") == expected
+            receipt["reference_check_cited"] = source in receipt.get("evidence_steps", [])
         results.append(receipt)
         write_rows(args.out / "predictions.jsonl", results)
         print(row.get("case", ""), row["arm"], receipt.get("decision") or receipt.get("error"), flush=True)
