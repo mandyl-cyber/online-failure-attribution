@@ -14,13 +14,22 @@ from scripts.run_swe_alert_memory_7b import decode_result
 from scripts.run_swe_live_memory_pilot import CHECK, SELECTIVE, VERIFIER
 
 
-def build(rows, tokenizer, receipt_budget=300, history_budget=1000):
+FINISH_PROMPT = (
+    " At a real finish, compare the actual check output against each material task requirement. "
+    "Return ALERT if a relevant current check shows an unmet requirement and there is no visible "
+    "correction, even if the command exited zero. Return PASS when the relevant result supports "
+    "completion on the current code. Use UNJUDGEABLE if the check scope or applicability is unclear. "
+    "Cite the observed result and any later relevant change."
+)
+
+
+def build(rows, tokenizer, receipt_budget=300, history_budget=1000, source_arm=SELECTIVE):
     finish, = [row for row in rows if row["kind"] == "checkpoint" and row["terminal"]]
     cutoff = finish["step"]
-    decision, = [row for row in rows if row["kind"] == "decision" and row["arm"] == SELECTIVE
+    decision, = [row for row in rows if row["kind"] == "decision" and row["arm"] == source_arm
                  and row["step"] == cutoff]
     version = decision["memory_version"]
-    published = [row for row in rows if row["kind"] == "publication" and row["arm"] == SELECTIVE
+    published = [row for row in rows if row["kind"] == "publication" and row["arm"] == source_arm
                  and row["step"] == version and row["at"] <= finish["at"]]
     if version is not None and len(published) != 1:
         raise ValueError("Cannot reconstruct the memory snapshot visible at finish")
@@ -79,9 +88,18 @@ def main():
     parser.add_argument("--model", default="qwen-local")
     parser.add_argument("--port", type=int, default=30001)
     parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--positive-log", type=Path, help="Run a paired finish-prompt contrast with this control")
     args = parser.parse_args()
     tokenizer = Tokenizer.from_file(str(args.tokenizer))
     requests = build(read_rows(args.log), tokenizer)
+    if args.positive_log:
+        negative = requests[1]
+        positive = build(read_rows(args.positive_log), tokenizer, source_arm="recent_raw")[1]
+        requests = [
+            dict(row, case=case, arm=arm, system=VERIFIER + suffix)
+            for case, row in (("A026", negative), ("config_overrides", positive))
+            for arm, suffix in (("general_prompt", ""), ("finish_prompt", FINISH_PROMPT))
+        ]
     args.out.mkdir(parents=True, exist_ok=True)
     write_rows(args.out / "requests.jsonl", requests)
     if args.prepare_only:
@@ -90,7 +108,7 @@ def main():
     for row in requests:
         data = row["data"]
         body = dict(model=args.model, temperature=0, max_tokens=192, messages=[
-            dict(role="system", content=VERIFIER),
+            dict(role="system", content=row.get("system", VERIFIER)),
             dict(role="user", content=json.dumps(data, ensure_ascii=False)),
         ])
         request = Request(f"http://127.0.0.1:{args.port}/v1/chat/completions",
@@ -102,6 +120,8 @@ def main():
         content = output["choices"][0]["message"]["content"]
         receipt = dict(arm=row["arm"], step=row["step"], elapsed_ms=elapsed_ms,
                        usage=output.get("usage"), raw_response=content)
+        if "case" in row:
+            receipt["case"] = row["case"]
         try:
             receipt.update(decode_result(content, set(data["visible_step_ids"]), False,
                                          allow_unjudgeable=True), status="ok")
@@ -109,7 +129,7 @@ def main():
             receipt.update(status="invalid", error=str(error))
         results.append(receipt)
         write_rows(args.out / "predictions.jsonl", results)
-        print(row["arm"], receipt.get("decision") or receipt.get("error"), flush=True)
+        print(row.get("case", ""), row["arm"], receipt.get("decision") or receipt.get("error"), flush=True)
 
 
 if __name__ == "__main__":
